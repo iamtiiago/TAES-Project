@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
 import { registerRecipePreparation } from "../../services/recipeService";
 import { getStepIngredients } from "../../utils/recipeUtils";
@@ -86,11 +86,17 @@ export default function CookingMode({ recipe, onExit }: Props) {
   const [completed, setCompleted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
   const [timers, setTimers] = useState<StepTimerState[]>(() =>
     createStepTimers(recipe.instructions.length)
   );
 
   useEffect(() => {
+    if (completed) {
+      summaryHeading.current?.focus();
+      return;
+    }
+
     const interval = window.setInterval(() => {
       setTimers((currentTimers) => {
         let hasRunningTimer = false;
@@ -111,14 +117,21 @@ export default function CookingMode({ recipe, onExit }: Props) {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [completed]);
 
   if (completed) {
     return (
       <main className="cooking-mode">
-        <section className="cooking-complete" role="status">
-          <h1>Receita concluída</h1>
+        <section className="cooking-complete" aria-labelledby="cooking-summary-title">
+          <h1 id="cooking-summary-title" ref={summaryHeading} tabIndex={-1}>
+            Receita concluída
+          </h1>
           <p>Terminaste a preparação de “{recipe.name}”.</p>
+          <p>
+            {recipe.instructions.length} {recipe.instructions.length === 1 ? "passo concluído" : "passos concluídos"}
+            {" · "}
+            {recipe.servings} {recipe.servings === 1 ? "porção" : "porções"}
+          </p>
           <button type="button" onClick={onExit}>Voltar à receita</button>
         </section>
       </main>
@@ -163,7 +176,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
     );
   }
   async function handleCompleteRecipe() {
-    if (saving || completed) return;
+    if (saving || !isLastStep) return;
 
     setSaving(true);
     setError("");
@@ -210,7 +223,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
           <p className="cooking-progress">Passo {currentStep + 1} de {recipe.instructions.length}</p>
           <h1>{recipe.name}</h1>
         </div>
-        <button type="button" onClick={onExit}>Sair da preparação</button>
+        <button type="button" onClick={onExit} disabled={saving}>Sair da preparação</button>
       </header>
 
       <section className="cooking-step" aria-live="polite">
