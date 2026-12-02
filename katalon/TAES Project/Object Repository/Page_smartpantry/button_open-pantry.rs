@@ -10,6 +10,10 @@
          <value>//*[@id = 'open-pantry']</value>
       </entry>
       <entry>
+         <key>BASIC</key>
+         <value>//*[@id = 'open-pantry' and @type = 'button' and (text() = 'Abrir despensa' or . = 'Abrir despensa')]</value>
+      </entry>
+      <entry>
          <key>CSS</key>
          <value>#open-pantry</value>
       </entry>
@@ -23,7 +27,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>8d666963-3246-42fc-9b83-67b8833adc8a</webElementGuid>
+      <webElementGuid>31eb4f82-072c-43e6-b2eb-9dad4a13d5ee</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -31,7 +35,7 @@
       <name>id</name>
       <type>Main</type>
       <value>open-pantry</value>
-      <webElementGuid>f61b188f-fd9c-4505-a49a-65c4a05b37c1</webElementGuid>
+      <webElementGuid>0d21398a-bd19-4cc8-8f02-c1811320042e</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -39,7 +43,7 @@
       <name>type</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>93bd4ff1-344d-442f-b66d-7323e23fb179</webElementGuid>
+      <webElementGuid>8691ab6b-6c24-4f14-b5ca-a1c5e3e972e6</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -47,7 +51,7 @@
       <name>text</name>
       <type>Main</type>
       <value>Abrir despensa</value>
-      <webElementGuid>f68df6ce-8ef7-4f28-98fe-00dd0951c375</webElementGuid>
+      <webElementGuid>92dec3cf-280e-4e59-af97-85ee30432459</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -55,7 +59,7 @@
       <name>parent</name>
       <type>Main</type>
       <value>md5.v1-75d9c30567f1bce543263dcc3fde6614</value>
-      <webElementGuid>c07fa745-f2f4-42d6-94ad-dab57eb82653</webElementGuid>
+      <webElementGuid>ac45da4d-8c06-40be-ab04-38420fe5950e</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -63,7 +67,7 @@
       <name>xpath</name>
       <type>Main</type>
       <value>//*[@id = 'open-pantry']</value>
-      <webElementGuid>1a8fc261-9454-40ff-bb5c-9b8e710f6867</webElementGuid>
+      <webElementGuid>d25d3897-4a4b-4c10-a5b4-e30b7bdbe5d0</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -71,7 +75,7 @@
       <name>xpath:attributes</name>
       <type>Main</type>
       <value>//*[@id = 'open-pantry']</value>
-      <webElementGuid>4882c4fc-d037-41ea-86fc-58d55032cc30</webElementGuid>
+      <webElementGuid>48f8d812-c185-447b-8440-4fd4fff6cf5f</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -79,6 +83,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@id = 'open-pantry' and @type = 'button' and (text() = 'Abrir despensa' or . = 'Abrir despensa')]</value>
-      <webElementGuid>655d524d-e981-4a3f-89f5-c3fe54aaac07</webElementGuid>
+      <webElementGuid>33642158-6e46-4702-b8ee-4c92f6b230c6</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>

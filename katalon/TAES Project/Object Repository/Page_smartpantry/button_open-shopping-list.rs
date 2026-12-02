@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>button_open-shopping-list</name>
+   <tag></tag>
+   <elementGuidId>73a65174-138a-4487-adf5-8116501eabe6</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@id = 'open-shopping-list']</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@id = 'open-shopping-list' and @type = 'button' and (text() = 'Abrir lista de compras' or . = 'Abrir lista de compras')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>#open-shopping-list</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>0c632129-94b2-4512-99e9-1e58c3323838</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>id</name>
+      <type>Main</type>
+      <value>open-shopping-list</value>
+      <webElementGuid>41dc4c6f-6425-4801-911e-f43ce041bec7</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>type</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>367fbe49-4ec3-439a-8ab9-a150ada0d0ec</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Abrir lista de compras</value>
+      <webElementGuid>324f2fc9-519d-4dbd-a332-c367d8749bc0</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-bcdd0328b16ff29600b7b16ed81d5cc3</value>
+      <webElementGuid>ff2d158a-d0b9-4a73-8055-59c844b517ba</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@id = 'open-shopping-list']</value>
+      <webElementGuid>0c9574ac-42cf-4d96-8906-2192d624661d</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@id = 'open-shopping-list']</value>
+      <webElementGuid>93f6d203-b763-4f36-aae9-8cb5bc1c3224</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//button[@id = 'open-shopping-list' and @type = 'button' and (text() = 'Abrir lista de compras' or . = 'Abrir lista de compras')]</value>
+      <webElementGuid>42d21f96-1e89-42d5-b06f-edc69f022ba4</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>
