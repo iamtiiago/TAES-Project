@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
 import { registerRecipePreparation } from "../../services/recipeService";
 
@@ -137,8 +137,22 @@ export default function CookingMode({ recipe, onExit }: Props) {
   }
 
   const timer = timers[currentStep];
+  const lastStep = recipe.instructions.length - 1;
   const isFirstStep = currentStep === 0;
-  const isLastStep = currentStep === recipe.instructions.length - 1;
+  const isLastStep = currentStep === lastStep;
+
+  function moveStep(offset: -1 | 1) {
+    if (saving) return;
+
+    setCurrentStep((step) => Math.min(lastStep, Math.max(0, step + offset)));
+  }
+
+  function handleNavigationKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      moveStep(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  }
 
   function updateCurrentTimer(update: (timer: StepTimerState) => StepTimerState) {
     setTimers((currentTimers) =>
@@ -215,11 +229,15 @@ export default function CookingMode({ recipe, onExit }: Props) {
 
       {error && <p className="recipe-error" role="alert">{error}</p>}
 
-      <nav className="cooking-navigation" aria-label="Navegação entre passos">
+      <nav
+        className="cooking-navigation"
+        aria-label="Navegação entre passos"
+        onKeyDown={handleNavigationKey}
+      >
         <button
           type="button"
-          disabled={isFirstStep}
-          onClick={() => setCurrentStep((step) => step - 1)}
+          disabled={isFirstStep || saving}
+          onClick={() => moveStep(-1)}
         >
           Passo anterior
         </button>
@@ -232,7 +250,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
             {saving ? "A registar..." : "Concluir receita"}
           </button>
         ) : (
-          <button type="button" onClick={() => setCurrentStep((step) => step + 1)}>
+          <button type="button" onClick={() => moveStep(1)}>
             Próximo passo
           </button>
         )}
