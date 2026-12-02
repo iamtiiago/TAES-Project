@@ -209,6 +209,12 @@ export default function RecipeDetails({
         <span>♟ {recipe.servings} porções</span>
       </div>
 
+      <div className="recipe-cooking-actions">
+        <button type="button" onClick={() => onStartCooking(recipe)}>
+          Iniciar modo de cozinha
+        </button>
+      </div>
+
       <section
         className="recipe-collection-association"
         aria-label="Organizar receita"
@@ -379,12 +385,6 @@ export default function RecipeDetails({
           <li key={index}>{instruction}</li>
         ))}
       </ol>
-
-      <div className="recipe-cooking-actions">
-        <button type="button" onClick={() => onStartCooking(recipe)}>
-          Iniciar modo de preparação
-        </button>
-      </div>
 
       <button
         type="button"

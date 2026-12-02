@@ -213,6 +213,8 @@ export default function CookingMode({ recipe, onExit }: Props) {
         }))}
       />
 
+      {error && <p className="recipe-error" role="alert">{error}</p>}
+
       <nav className="cooking-navigation" aria-label="Navegação entre passos">
         <button
           type="button"
@@ -222,11 +224,12 @@ export default function CookingMode({ recipe, onExit }: Props) {
           Passo anterior
         </button>
         {isLastStep ? (
-          <button type="button" 
-          onClick={() => void handleCompleteRecipe()}
-          disable={saving}
+          <button
+            type="button"
+            onClick={() => void handleCompleteRecipe()}
+            disabled={saving}
           >
-          {saving ? "A registar..." : "Concluir receita"}
+            {saving ? "A registar..." : "Concluir receita"}
           </button>
         ) : (
           <button type="button" onClick={() => setCurrentStep((step) => step + 1)}>
