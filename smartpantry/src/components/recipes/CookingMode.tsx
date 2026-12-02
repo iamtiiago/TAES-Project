@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
 import { registerRecipePreparation } from "../../services/recipeService";
+import { getStepIngredients } from "../../utils/recipeUtils";
 
 interface StepTimerState {
   totalSeconds: number;
@@ -137,6 +138,8 @@ export default function CookingMode({ recipe, onExit }: Props) {
   }
 
   const timer = timers[currentStep];
+  const instruction = recipe.instructions[currentStep];
+  const stepIngredients = getStepIngredients(instruction, recipe.ingredients);
   const lastStep = recipe.instructions.length - 1;
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === lastStep;
@@ -212,7 +215,21 @@ export default function CookingMode({ recipe, onExit }: Props) {
 
       <section className="cooking-step" aria-live="polite">
         <p className="cooking-step-number">Passo {currentStep + 1}</p>
-        <p className="cooking-instruction">{recipe.instructions[currentStep]}</p>
+        <p className="cooking-instruction">{instruction}</p>
+        {stepIngredients.length > 0 && (
+          <>
+            <h2>Ingredientes deste passo</h2>
+            <ul className="recipe-ingredients">
+              {stepIngredients.map((ingredient, index) => (
+                <li key={index}>
+                  <strong>{ingredient.name}</strong>
+                  {" — "}{ingredient.quantity.toLocaleString("pt-PT")} {ingredient.unit}
+                  {ingredient.fromRecipe && " no total da receita"}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <TimerPanel

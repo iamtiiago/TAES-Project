@@ -41,6 +41,45 @@ export function normalizeIngredientName(name: string): string {
     .replace(/\s+/g, " ");
 }
 
+export function getStepIngredients(
+  instruction: string,
+  ingredients: Recipe["ingredients"]
+) {
+  const step = normalizeIngredientName(instruction);
+
+  return ingredients.flatMap((ingredient) => {
+    const name = normalizeIngredientName(ingredient.name);
+    if (!name) return [];
+
+    // Aceita variações simples, como “ovo” e “ovos”.
+    const words = name.split(" ").map((word) => {
+      const singular = word.replace(/([aeiou])s$/, "$1");
+      const escaped = singular.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return /[aeiou]$/.test(singular) ? escaped + "s?" : escaped;
+    });
+    const ingredientPattern = words.join(" ");
+    const mention = new RegExp(
+      `(?<![\\p{L}\\p{N}])${ingredientPattern}(?![\\p{L}\\p{N}])`,
+      "u"
+    );
+    if (!mention.test(step)) return [];
+
+    const amount = new RegExp(
+      `(?<![\\p{L}\\p{N}.,/])(\\d+(?:[.,]\\d+)?)\\s*(kg|g|ml|l|un)?\\s+(?:de )?${ingredientPattern}(?![\\p{L}\\p{N}])`,
+      "u"
+    ).exec(step);
+
+    if (amount && (amount[2] || ingredient.unit.toLowerCase() === "un")) {
+      const quantity = Number(amount[1].replace(",", "."));
+      if (Number.isFinite(quantity) && quantity > 0) {
+        return [{ ...ingredient, quantity, unit: amount[2] || ingredient.unit, fromRecipe: false }];
+      }
+    }
+
+    return [{ ...ingredient, fromRecipe: true }];
+  });
+}
+
 export function toBaseQuantity(
   quantity: number,
   unit: string
