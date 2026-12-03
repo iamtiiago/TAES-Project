@@ -7,11 +7,15 @@
    <selectorCollection>
       <entry>
          <key>XPATH</key>
-         <value>//*[@id = 'food-expiration']</value>
+         <value>//*[@id = 'transfer-expiration-date']</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@id = 'transfer-expiration-date' and @type = 'date']</value>
       </entry>
       <entry>
          <key>CSS</key>
-         <value>#food-expiration</value>
+         <value>#transfer-expiration-date</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -23,15 +27,15 @@
       <name>tag</name>
       <type>Main</type>
       <value>input</value>
-      <webElementGuid>fb6bc4d3-8929-4121-9889-3ed414ec3a61</webElementGuid>
+      <webElementGuid>ece8eb5e-99e3-48a4-adff-591a88614b51</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
       <matchCondition>equals</matchCondition>
       <name>id</name>
       <type>Main</type>
-      <value>food-expiration</value>
-      <webElementGuid>af44e80e-2010-43ac-ab6d-d76d7e659a25</webElementGuid>
+      <value>transfer-expiration-date</value>
+      <webElementGuid>2097022c-1036-48b6-9295-bacdab3363f7</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -39,7 +43,7 @@
       <name>type</name>
       <type>Main</type>
       <value>date</value>
-      <webElementGuid>6f0fc9e3-cc0e-4ba7-a3dd-90b3da634f31</webElementGuid>
+      <webElementGuid>4056236f-4421-4abc-99dc-ce212d6a901b</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -54,17 +58,33 @@
       <matchCondition>equals</matchCondition>
       <name>parent</name>
       <type>Main</type>
-      <value>md5.v1-d5d71b58220d94281871dba619850f58</value>
-      <webElementGuid>1e6effb7-726f-4663-b32d-fece4b84a5f3</webElementGuid>
+      <value>md5.v1-c63e08db154c5c3a6c67e81a22a5f7a8</value>
+      <webElementGuid>16e89a18-adb0-4dd1-820a-f907dd0963f1</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath</name>
       <type>Main</type>
-      <value>//*[@id = 'food-expiration']</value>
-      <webElementGuid>92bde69e-ba16-4f3a-b137-2d2ffe359571</webElementGuid>
+      <value>//*[@id = 'transfer-expiration-date']</value>
+      <webElementGuid>bcd07d75-b3d7-43c1-8eb2-bfc4bafdd364</webElementGuid>
    </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@id = 'transfer-expiration-date']</value>
+      <webElementGuid>f62254e0-10ca-47c0-83f4-40bd46515fe3</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//input[@id = 'transfer-expiration-date' and @type = 'date']</value>
+      <webElementGuid>c1709fc7-0f57-4c7b-9b67-bb6ccc2d7651</webElementGuid>
+   </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>

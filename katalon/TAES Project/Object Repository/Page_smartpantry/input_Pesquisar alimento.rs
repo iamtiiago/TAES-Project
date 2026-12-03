@@ -6,12 +6,16 @@
    <elementGuidId>1e207b4a-0525-4132-89b1-689097769ffe</elementGuidId>
    <selectorCollection>
       <entry>
+         <key>CSS</key>
+         <value>#pantry-search</value>
+      </entry>
+      <entry>
          <key>XPATH</key>
          <value>//*[@id = 'pantry-search']</value>
       </entry>
       <entry>
-         <key>CSS</key>
-         <value>#pantry-search</value>
+         <key>BASIC</key>
+         <value>//*[@id = 'pantry-search' and @placeholder = 'Pesquisar alimento...' and @type = 'search']</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -23,7 +27,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>input</value>
-      <webElementGuid>2c383a10-9b08-423e-a452-59a0c7657b4c</webElementGuid>
+      <webElementGuid>61969db9-a97e-4b12-acf2-9bbe287e9730</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -31,7 +35,7 @@
       <name>id</name>
       <type>Main</type>
       <value>pantry-search</value>
-      <webElementGuid>cb9f9069-5d07-4b56-8d58-82bad9c3cd86</webElementGuid>
+      <webElementGuid>a43e7755-531d-42c5-89e1-af5c47d468b3</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -39,7 +43,7 @@
       <name>placeholder</name>
       <type>Main</type>
       <value>Pesquisar alimento...</value>
-      <webElementGuid>1cdc799b-6eff-4b39-9cbe-2ce71c4dcf53</webElementGuid>
+      <webElementGuid>1e43f7d7-885d-4572-b516-5eb24d1fd81f</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -47,7 +51,7 @@
       <name>type</name>
       <type>Main</type>
       <value>search</value>
-      <webElementGuid>64d6b4c3-3e7c-4c67-a51a-4dd47cc10ce7</webElementGuid>
+      <webElementGuid>e5bd81f2-11e2-4d6a-a6f9-4c7cf150a79c</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -55,7 +59,7 @@
       <name>parent</name>
       <type>Main</type>
       <value>md5.v1-bf0f97bc9af7320a21bb2cc9f09bbee8</value>
-      <webElementGuid>2a7ae2ee-2bff-46cd-82e5-10ec998d3079</webElementGuid>
+      <webElementGuid>0b534aca-a8f5-4aef-8a4f-02c1e4aa6105</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -63,7 +67,7 @@
       <name>xpath</name>
       <type>Main</type>
       <value>//*[@id = 'pantry-search']</value>
-      <webElementGuid>cd042e99-f395-4de0-9395-f6966205f259</webElementGuid>
+      <webElementGuid>ae371241-6e3e-4511-aa8b-d08b4c16a532</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -71,7 +75,7 @@
       <name>xpath:attributes</name>
       <type>Main</type>
       <value>//*[@id = 'pantry-search']</value>
-      <webElementGuid>7cc2a35d-9af9-4aa2-b4d5-e8cbb1002721</webElementGuid>
+      <webElementGuid>5f620c0e-0d7b-40fe-ac87-bf06206b1608</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -79,6 +83,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//input[@id = 'pantry-search' and @placeholder = 'Pesquisar alimento...' and @type = 'search']</value>
-      <webElementGuid>3fbbc0af-9742-4b3e-b0b3-dfcd38c60e6d</webElementGuid>
+      <webElementGuid>765f70a8-32ad-4d8a-9f0b-e53d53da0b6c</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>us015</name>
+   <tag></tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>createdByName</key>
+            <value>Rafael</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>Rafael</value>
+         </entry>
+         <entry>
+            <key>createdByUuid</key>
+            <value>ed838280-7d80-4441-838e-04dc929d3034</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>ed838280-7d80-4441-838e-04dc929d3034</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
+   <comment></comment>
+   <origin>WEB_RECORDER</origin>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>689144e5-5563-4a05-be6a-1c89c556fba8</testCaseGuid>
+</TestCaseEntity>
