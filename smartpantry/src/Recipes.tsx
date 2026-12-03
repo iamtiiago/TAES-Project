@@ -26,7 +26,7 @@ export default function Recipes({ onBack, onOpenShoppingList }: Props) {
     mealType: "all",
   });
 
-  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<number | null>(null);
   const [cookingRecipe, setCookingRecipe] = useState<Recipe | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [initializing, setInitializing] = useState(true);
@@ -74,13 +74,17 @@ useEffect(() => {
   const selectedCollection = (collections ?? []).find(
     (collection) => collection.id === selectedCollectionId
   );
+  const selectedRecipe = recipes?.find((recipe) => recipe.id === selectedRecipeId);
+  const showSavedRecipes = selectedCollectionId === "saved";
+  const savedRecipes = useMemo(() => (recipes ?? []).filter((recipe) => recipe.isSaved), [recipes]);
 
   const collectionRecipes = useMemo(() => {
+    if (showSavedRecipes) return savedRecipes;
     if (!selectedCollection) return recipes ?? [];
     return (recipes ?? []).filter((recipe) =>
       selectedCollection.recipeIds.includes(recipe.id)
     );
-  }, [recipes, selectedCollection]);
+  }, [recipes, savedRecipes, selectedCollection, showSavedRecipes]);
 
   const filteredRecipes = useMemo(
     () => filterRecipes(collectionRecipes, filters),
@@ -153,7 +157,7 @@ useEffect(() => {
   async function handleDelete(id: number) {
     try {
       await deleteRecipe(id);
-      setSelectedRecipe(null);
+      setSelectedRecipeId(null);
     } catch {
       setError("Não foi possível eliminar a receita.");
     }
@@ -161,7 +165,7 @@ useEffect(() => {
 
   function handleSaved() {
     setShowForm(false);
-    setSelectedRecipe(null);
+    setSelectedRecipeId(null);
     setError("");
   }
 
@@ -206,7 +210,7 @@ useEffect(() => {
           type="button"
           onClick={() => {
             setShowForm(!showForm);
-            setSelectedRecipe(null);
+            setSelectedRecipeId(null);
           }}
         >
           {showForm ? "Fechar formulário" : "+ Adicionar receita"}
@@ -245,6 +249,17 @@ useEffect(() => {
           >
             Todas as receitas ({(recipes ?? []).length})
           </button>
+          <button
+            type="button"
+            className={showSavedRecipes ? "recipe-collection-chip active" : "recipe-collection-chip"}
+            aria-pressed={showSavedRecipes}
+            onClick={() => {
+              setSelectedCollectionId("saved");
+              setSelectedRecipeId(null);
+            }}
+          >
+            Receitas guardadas ({savedRecipes.length})
+          </button>
           {(collections ?? []).map((collection) => (
             <div className="recipe-collection-item" key={collection.id}>
               <button
@@ -254,7 +269,7 @@ useEffect(() => {
                   setSelectedCollectionId((current) =>
                     current === collection.id ? "all" : collection.id
                   );
-                  setSelectedRecipe(null);
+                  setSelectedRecipeId(null);
                 }}
               >
                 📁 {collection.name} ({collection.recipeIds.length})
@@ -292,14 +307,22 @@ useEffect(() => {
 
       <section className="recipes-list-section">
         <div className="recipes-list-heading">
-          <h2>{selectedCollection ? `Receitas: ${selectedCollection.name}` : "Receitas disponíveis"}</h2>
+          <h2>
+            {showSavedRecipes
+              ? "Receitas guardadas"
+              : selectedCollection ? `Receitas: ${selectedCollection.name}` : "Receitas disponíveis"}
+          </h2>
           <span>{filteredRecipes.length} receitas</span>
         </div>
 
         {filteredRecipes.length === 0 ? (
           <div className="recipes-empty">
             <h3>Nenhuma receita encontrada</h3>
-            <p>{selectedCollection ? "Esta coleção ainda não tem receitas. Abre uma receita e adiciona-a a esta coleção." : "Experimenta alterar os filtros ou adicionar uma receita."}</p>
+            <p>{showSavedRecipes && savedRecipes.length === 0
+              ? "Podes guardar uma receita no resumo ao concluir a preparação."
+              : selectedCollection
+                ? "Esta coleção ainda não tem receitas. Abre uma receita e adiciona-a a esta coleção."
+                : "Experimenta alterar os filtros ou adicionar uma receita."}</p>
           </div>
         ) : (
           <div className="recipes-grid">
@@ -307,9 +330,9 @@ useEffect(() => {
               <RecipeCard
                 key={recipe.id}
                 recipe={recipe}
-                selected={selectedRecipe?.id === recipe.id}
+                selected={selectedRecipeId === recipe.id}
                 onSelect={(selected) => {
-                  setSelectedRecipe(selected);
+                  setSelectedRecipeId(selected.id);
                   setShowForm(false);
                 }}
               />
@@ -320,8 +343,9 @@ useEffect(() => {
 
       {selectedRecipe && (
         <RecipeDetails
+          key={selectedRecipe.id}
           recipe={selectedRecipe}
-          onClose={() => setSelectedRecipe(null)}
+          onClose={() => setSelectedRecipeId(null)}
           onDelete={(id) => void handleDelete(id)}
           onStartCooking={(recipe) => setCookingRecipe(recipe)}
           collections={collections ?? []}

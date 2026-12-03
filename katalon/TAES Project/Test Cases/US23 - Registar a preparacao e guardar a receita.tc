@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Executa os cenários de aceitação da US23.</description>
+   <name>US23 - Registar a preparacao e guardar a receita</name>
+   <tag>US23</tag>
+   <comment></comment>
+   <testCaseGuid>5b0b6896-3226-4b5e-8e74-a5ccca1f95db</testCaseGuid>
+</TestCaseEntity>

@@ -42,6 +42,7 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
   instructions: string[];
   preparationCount: number;
+  isSaved?: boolean;
 }
 
 export interface RecipeCollection {
