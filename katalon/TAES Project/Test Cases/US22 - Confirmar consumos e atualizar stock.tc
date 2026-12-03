@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Executa os cenários de aceitação da US22.</description>
+   <name>US22 - Confirmar consumos e atualizar stock</name>
+   <tag>US22</tag>
+   <comment></comment>
+   <testCaseGuid>dc69e94a-11ab-4c90-b938-97c3db41b92b</testCaseGuid>
+</TestCaseEntity>

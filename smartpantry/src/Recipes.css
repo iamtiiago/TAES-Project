@@ -546,6 +546,24 @@
   margin-top: 0;
 }
 
+.cooking-review {
+  margin-top: 24px;
+  text-align: left;
+}
+
+.cooking-review .recipe-cooking-actions {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.cooking-review .recipe-cooking-actions button:not(:first-child) {
+  background: #555;
+}
+
+.cooking-review .recipe-cooking-actions button:disabled {
+  opacity: 0.55;
+}
+
 @media (max-width: 600px) {
   .recipe-cooking-ingredient {
     align-items: stretch;

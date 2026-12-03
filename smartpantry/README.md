@@ -16,6 +16,7 @@ Na pasta `smartpantry`, corre `npm test` para executar os testes unitários e de
 
 - **US01 - Configurar o perfil inicial**, **US05 - Adicionar alimentos manualmente** e **US07 - Atualizar e remover alimentos** usam `npm run dev` na porta 5173.
 - **US12 - Sous-Chef** usa `npm run test:katalon` na porta 5174. Esse servidor usa respostas simuladas da Gemini e dispensa uma chave real.
+- **US22 - Confirmar consumos e atualizar stock** usa `npm run dev` na porta 5173. Executa o caso no Katalon com o Chrome.
 
 ### US10 - Código de barras
 
