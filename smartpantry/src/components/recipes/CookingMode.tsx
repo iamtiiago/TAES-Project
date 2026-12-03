@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
 import { registerRecipePreparation } from "../../services/recipeService";
 import { getStepIngredients } from "../../utils/recipeUtils";
+import CookingSummary from "./CookingSummary";
 
 interface StepTimerState {
   totalSeconds: number;
@@ -83,19 +84,13 @@ function TimerPanel({
 
 export default function CookingMode({ recipe, onExit }: Props) {
   const [currentStep, setCurrentStep] = useState(0);
-  const [completed, setCompleted] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const summaryHeading = useRef<HTMLHeadingElement>(null);
+  const [showSummary, setShowSummary] = useState(false);
   const [timers, setTimers] = useState<StepTimerState[]>(() =>
     createStepTimers(recipe.instructions.length)
   );
 
   useEffect(() => {
-    if (completed) {
-      summaryHeading.current?.focus();
-      return;
-    }
+    if (showSummary) return;
 
     const interval = window.setInterval(() => {
       setTimers((currentTimers) => {
@@ -117,24 +112,11 @@ export default function CookingMode({ recipe, onExit }: Props) {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [completed]);
+  }, [showSummary]);
 
-  if (completed) {
+  if (showSummary) {
     return (
-      <main className="cooking-mode">
-        <section className="cooking-complete" aria-labelledby="cooking-summary-title">
-          <h1 id="cooking-summary-title" ref={summaryHeading} tabIndex={-1}>
-            Receita concluída
-          </h1>
-          <p>Terminaste a preparação de “{recipe.name}”.</p>
-          <p>
-            {recipe.instructions.length} {recipe.instructions.length === 1 ? "passo concluído" : "passos concluídos"}
-            {" · "}
-            {recipe.servings} {recipe.servings === 1 ? "porção" : "porções"}
-          </p>
-          <button type="button" onClick={onExit}>Voltar à receita</button>
-        </section>
-      </main>
+      <CookingSummary recipe={recipe} onBack={() => setShowSummary(false)} onExit={onExit} />
     );
   }
 
@@ -175,26 +157,6 @@ export default function CookingMode({ recipe, onExit }: Props) {
       currentTimers.map((timer, index) => index === currentStep ? update(timer) : timer)
     );
   }
-  async function handleCompleteRecipe() {
-    if (saving || !isLastStep) return;
-
-    setSaving(true);
-    setError("");
-
-    try {
-      await registerRecipePreparation(recipe.id);
-      setCompleted(true);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível registar a preparação."
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
   function setTimerMinutes(value: string) {
     const minutes = value === "" ? 0 : Number(value);
     const totalSeconds = Number.isInteger(minutes) && minutes > 0 ? minutes * 60 : 0;
@@ -272,12 +234,8 @@ export default function CookingMode({ recipe, onExit }: Props) {
           Passo anterior
         </button>
         {isLastStep ? (
-          <button
-            type="button"
-            onClick={() => void handleCompleteRecipe()}
-            disabled={saving}
-          >
-            {saving ? "A registar..." : "Concluir receita"}
+          <button type="button" onClick={() => setShowSummary(true)}>
+            Concluir receita
           </button>
         ) : (
           <button type="button" onClick={() => moveStep(1)}>

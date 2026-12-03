@@ -1,11 +1,12 @@
-import { db, type Recipe, type RecipeIngredient, type PantryItem } from "../db/db";
-import { initialRecipes } from "../data/recipes";
+import { db, type Recipe, type RecipeIngredient, type PantryItem } from "../db/db.ts";
+import { initialRecipes } from "../data/recipes.ts";
 import {
+  getToday,
   normalizeIngredientName,
   toBaseQuantity,
-} from "../utils/recipeUtils";
+} from "../utils/recipeUtils.ts";
 
-export type NewRecipe = Omit<Recipe, "id" | "preparationCount">;
+export type NewRecipe = Omit<Recipe, "id" | "preparationCount" | "isSaved">;
 
 export async function initializeRecipes(): Promise<void> {
   const count = await db.recipes.count();
@@ -30,6 +31,7 @@ export async function addRecipe(recipe: NewRecipe): Promise<number> {
   return db.recipes.add({
     ...recipe,
     preparationCount: 0,
+    isSaved: true,
   });
 }
 
@@ -38,20 +40,27 @@ export async function deleteRecipe(id: number): Promise<void> {
 }
 
 export async function registerRecipePreparation(
-  recipeId: number
+  recipeId: number,
+  consumedIngredients?: RecipeIngredient[],
+  { saveRecipe = false }: { saveRecipe?: boolean } = {}
 ): Promise<number> {
-  return db.transaction("rw", db.recipes, async () => {
+  const tables = consumedIngredients ? [db.recipes, db.pantry] : [db.recipes];
+  return db.transaction("rw", tables, async () => {
     const recipe = await db.recipes.get(recipeId);
 
     if (!recipe) {
       throw new Error("A receita já não existe.");
     }
 
+    if (consumedIngredients) {
+      await consumeRecipeIngredients(consumedIngredients);
+    }
+
     const preparationCount = (recipe.preparationCount ?? 0) + 1;
 
-    await db.recipes.update(recipeId, {
-      preparationCount,
-    });
+    const changes: Partial<Recipe> = { preparationCount };
+    if (saveRecipe) changes.isSaved = true;
+    await db.recipes.update(recipeId, changes);
 
     return preparationCount;
   });
@@ -64,6 +73,7 @@ export async function registerRecipePreparation(
  * - Suporta vários registos do mesmo ingrediente.
  * - Utiliza primeiro os alimentos com validade mais próxima.
  * - Não utiliza alimentos expirados.
+ * - Elimina os lotes que ficam sem stock.
  * - Verifica todo o stock antes de efetuar alterações.
  * - Executa todas as alterações numa única transação.
  *
@@ -108,7 +118,7 @@ export async function consumeRecipeIngredients(
         ingredient.unit
       );
 
-      if (!converted) {
+      if (!converted || !Number.isFinite(converted.quantity)) {
         throw new Error(
           `Não é possível converter a unidade de ${ingredient.name}.`
         );
@@ -134,13 +144,15 @@ export async function consumeRecipeIngredients(
     }
 
     // Guardar alterações temporariamente antes de atualizar a despensa.
-    const updates = new Map<number, PantryItem>();
+    const updates: PantryItem[] = [];
+    const depletedIds: number[] = [];
     const exhaustedIngredients: string[] = [];
 
     for (const group of groups.values()) {
       const matchingItems = pantry.filter(
         (item) =>
           normalizeIngredientName(item.name) === group.normalizedName &&
+          Number.isFinite(item.quantity) && item.quantity > 0 &&
           (!item.expirationDate || item.expirationDate >= today)
       );
 
@@ -159,6 +171,7 @@ export async function consumeRecipeIngredients(
         .filter(
           (entry) =>
             entry.converted !== null &&
+            Number.isFinite(entry.converted.quantity) &&
             entry.factor !== null &&
             entry.converted.unit === group.unit
         )
@@ -179,9 +192,9 @@ export async function consumeRecipeIngredients(
         0
       );
 
-      const epsilon = 0.000001;
+      const epsilon = Number.EPSILON * Math.max(totalAvailable, group.required) * compatibleItems.length;
 
-      if (totalAvailable + epsilon < group.required) {
+      if (!Number.isFinite(group.required) || totalAvailable + epsilon < group.required) {
         throw new Error(
           `Stock insuficiente de ${group.name}. ` +
           `Disponível: ${totalAvailable} ${group.unit}. ` +
@@ -203,63 +216,31 @@ export async function consumeRecipeIngredients(
       let remaining = group.required;
 
       for (const entry of compatibleItems) {
-        if (remaining <= epsilon) break;
-
-        const currentItem = updates.get(entry.item.id) ?? entry.item;
-
-        const currentBase = toBaseQuantity(
-          currentItem.quantity,
-          currentItem.unit
-        );
-
-        if (!currentBase || currentBase.quantity <= 0) {
-          continue;
+        const consumed = Math.min(entry.available, remaining);
+        const balance = entry.available - consumed;
+        const tolerance = Number.EPSILON * entry.available;
+        if (balance <= tolerance) {
+          depletedIds.push(entry.item.id);
+        } else {
+          const quantity = balance / entry.factor;
+          updates.push({
+            ...entry.item,
+            quantity: Number(quantity.toPrecision(15)),
+          });
         }
 
-        const consumed = Math.min(
-          currentBase.quantity,
-          remaining
-        );
-
-        const newQuantity = Math.max(
-          0,
-          currentItem.quantity - consumed / entry.factor
-        );
-
-        updates.set(entry.item.id, {
-          ...currentItem,
-          quantity:
-            newQuantity <= epsilon
-              ? 0
-              : Number(newQuantity.toFixed(6)),
-        });
-
         remaining -= consumed;
+        if (remaining <= tolerance) break;
       }
 
-      // Notificar apenas quando o stock total chega efetivamente a zero.
-      const remainingStock = compatibleItems.reduce(
-        (total, entry) => {
-          const updated = updates.get(entry.item.id) ?? entry.item;
-          const converted = toBaseQuantity(
-            updated.quantity,
-            updated.unit
-          );
-
-          return total + (converted?.quantity ?? 0);
-        },
-        0
-      );
-
-      if (remainingStock <= epsilon) {
+      if (totalAvailable - group.required <= epsilon) {
         exhaustedIngredients.push(group.name);
       }
     }
 
     // Só atualiza a base de dados depois de validar todos os ingredientes.
-    if (updates.size > 0) {
-      await db.pantry.bulkPut(Array.from(updates.values()));
-    }
+    if (updates.length > 0) await db.pantry.bulkPut(updates);
+    if (depletedIds.length > 0) await db.pantry.bulkDelete(depletedIds);
 
     return exhaustedIngredients;
   });
@@ -320,31 +301,4 @@ export async function removeDuplicateRecipes(): Promise<void> {
   }
 
   await db.recipes.bulkDelete(idsToDelete);
-}
-
-function getToday(): string {
-  const date = new Date();
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-
-export async function incrementRecipePreparation(
-  recipeId: number
-): Promise<void> {
-  await db.transaction("rw", db.recipes, async () => {
-    const recipe = await db.recipes.get(recipeId);
-
-    if (!recipe) {
-      throw new Error("A receita já não existe.");
-    }
-
-    await db.recipes.update(recipeId, {
-      preparationCount: (recipe.preparationCount ?? 0) + 1,
-    });
-  });
 }

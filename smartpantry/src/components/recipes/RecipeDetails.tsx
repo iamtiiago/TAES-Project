@@ -1,17 +1,15 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   Recipe,
   RecipeCollection,
   RecipeIngredient,
 } from "../../db/db";
 import { useMissingIngredients } from "../../hooks/useMissingIngredients";
-import {
-  consumeRecipeIngredients,
-  incrementRecipePreparation,
-} from "../../services/recipeService";
+import { registerRecipePreparation } from "../../services/recipeService";
 import { addMissingIngredientsToShoppingList } from "../../services/shoppingListService";
 import MissingIngredients from "./MissingIngredients";
+import RecipeConsumptionFields from "./RecipeConsumptionFields";
 
 interface Props {
   recipe: Recipe;
@@ -35,7 +33,7 @@ export default function RecipeDetails({
   >(() => recipe.ingredients.map((ingredient) => ({ ...ingredient })));
 
   const [saving, setSaving] = useState(false);
-  const [completed, setCompleted] = useState(false);
+  const [confirmedPreparations, setConfirmedPreparations] = useState<number | null>(null);
   const [addingToShoppingList, setAddingToShoppingList] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -44,27 +42,8 @@ export default function RecipeDetails({
   const [collectionError, setCollectionError] = useState("");
   const [addingToCollection, setAddingToCollection] = useState(false);
   const [shoppingListMessage, setShoppingListMessage] = useState("");
-  const [preparationCount, setPreparationCount] = useState(
-    recipe.preparationCount ?? 0
-  );
-
-  useEffect(() => {
-    setAdjustedIngredients(
-      recipe.ingredients.map((ingredient) => ({ ...ingredient }))
-    );
-
-    setCompleted(false);
-    setAddingToShoppingList(false);
-    setSaving(false);
-    setError("");
-    setSuccessMessage("");
-    setTargetCollectionId("");
-    setCollectionMessage("");
-    setCollectionError("");
-    setAddingToCollection(false);
-    setShoppingListMessage("");
-    setPreparationCount(recipe.preparationCount ?? 0);
-  }, [recipe.id, recipe.ingredients, recipe.preparationCount]);
+  const completed = confirmedPreparations !== null;
+  const preparationCount = Math.max(confirmedPreparations ?? 0, recipe.preparationCount ?? 0);
 
   const adjustedRecipe = useMemo(
     () => ({
@@ -79,9 +58,7 @@ export default function RecipeDetails({
   const { missingIngredients, loading } =
     useMissingIngredients(adjustedRecipe);
 
-  function handleQuantityChange(index: number, value: string) {
-    const quantity = value === "" ? 0 : Number(value);
-
+  function handleQuantityChange(index: number, quantity: number) {
     setAdjustedIngredients((current) =>
       current.map((ingredient, currentIndex) =>
         currentIndex === index ? { ...ingredient, quantity } : ingredient
@@ -90,7 +67,7 @@ export default function RecipeDetails({
 
     setError("");
     setSuccessMessage("");
-    setCompleted(false);
+    setConfirmedPreparations(null);
   }
 
   const hasValidQuantities = adjustedIngredients.every(
@@ -146,11 +123,7 @@ export default function RecipeDetails({
     setSuccessMessage("");
 
     try {
-      await consumeRecipeIngredients(adjustedIngredients);
-      await incrementRecipePreparation(recipe.id);
-
-      setPreparationCount((current) => current + 1);
-      setCompleted(true);
+      setConfirmedPreparations(await registerRecipePreparation(recipe.id, adjustedIngredients));
 
       setSuccessMessage(
         "Confeção confirmada! As quantidades foram descontadas da despensa e a preparação foi registada."
@@ -301,31 +274,11 @@ export default function RecipeDetails({
         quantidades serão retiradas da tua despensa.
       </p>
 
-      <div className="recipe-cooking-ingredients">
-        {adjustedIngredients.map((ingredient, index) => (
-          <div
-            className="recipe-cooking-ingredient"
-            key={`${ingredient.name}-${index}`}
-          >
-            <label htmlFor={`ingredient-${index}`}>
-              <strong>{ingredient.name}</strong>
-              <span>Quantidade a descontar ({ingredient.unit})</span>
-            </label>
-
-            <input
-              id={`ingredient-${index}`}
-              type="number"
-              min="0"
-              step="any"
-              value={ingredient.quantity}
-              disabled={saving || completed}
-              onChange={(event) =>
-                handleQuantityChange(index, event.target.value)
-              }
-            />
-          </div>
-        ))}
-      </div>
+      <RecipeConsumptionFields
+        ingredients={adjustedIngredients}
+        disabled={saving || completed}
+        onQuantityChange={handleQuantityChange}
+      />
 
       {!hasIngredients && (
         <p className="recipe-error" role="alert">
