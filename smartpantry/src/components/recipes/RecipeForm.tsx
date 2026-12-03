@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent } from "react";
 import type { MealType, RecipeIngredient } from "../../db/db";
 import { addRecipe } from "../../services/recipeService";
@@ -28,11 +27,14 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
 
     const ingredientsText = String(data.get("ingredients") ?? "");
     const instructionsText = String(data.get("instructions") ?? "");
+    const timerText = String(data.get("stepTimerMinutes") ?? "");
 
     const ingredients: RecipeIngredient[] = ingredientsText
-      .split("\n")
+      .split(/\r?\n/)
       .map((line) => {
-        const [ingredientName, quantity, unit] = line.split(",").map((v) => v.trim());
+        const [ingredientName, quantity, unit] = line
+          .split(",")
+          .map((value) => value.trim());
 
         return {
           name: ingredientName ?? "",
@@ -42,10 +44,11 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
       })
       .filter((ingredient) => ingredient.name !== "");
 
-    const instructions = instructionsText
-      .split("\n")
-      .map((instruction) => instruction.trim())
-      .filter(Boolean);
+    const instructionLines = instructionsText.split(/\r?\n/);
+    const timerLines = timerText.split(/\r?\n/);
+
+    const instructions: string[] = [];
+    const stepTimerMinutes: (number | null)[] = [];
 
     if (!name || !description) {
       setError("Preenche o nome e a descrição.");
@@ -67,9 +70,54 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
       return;
     }
 
-    if (instructions.length === 0) {
+    if (instructionLines.every((line) => !line.trim())) {
       setError("Adiciona pelo menos uma instrução.");
       return;
+    }
+
+    // Verifica os temporizadores e mantém o alinhamento com as instruções.
+    for (let index = 0; index < instructionLines.length; index++) {
+      const instruction = instructionLines[index].trim();
+      const timerValue = (timerLines[index] ?? "").trim();
+
+      if (!instruction) {
+        if (timerValue) {
+          setError(
+            `O temporizador da linha ${index + 1} não tem uma instrução correspondente.`
+          );
+          return;
+        }
+
+        continue;
+      }
+
+      if (!timerValue) {
+        instructions.push(instruction);
+        stepTimerMinutes.push(null);
+        continue;
+      }
+
+      const minutes = Number(timerValue);
+
+      if (!Number.isInteger(minutes) || minutes <= 0) {
+        setError(
+          `O temporizador da etapa ${instructions.length + 1} deve ser um número inteiro de minutos superior a zero.`
+        );
+        return;
+      }
+
+      instructions.push(instruction);
+      stepTimerMinutes.push(minutes);
+    }
+
+    // Não permite tempos preenchidos para linhas que não existem nas instruções.
+    for (let index = instructionLines.length; index < timerLines.length; index++) {
+      if (timerLines[index].trim()) {
+        setError(
+          "Existe um temporizador sem uma instrução correspondente."
+        );
+        return;
+      }
     }
 
     setSaving(true);
@@ -84,6 +132,11 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
         servings,
         ingredients,
         instructions,
+
+        // Só guarda a propriedade quando existe pelo menos um temporizador.
+        ...(stepTimerMinutes.some((minutes) => minutes !== null)
+          ? { stepTimerMinutes }
+          : {}),
       });
 
       onSaved();
@@ -106,7 +159,11 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
         <fieldset disabled={saving}>
           <label>
             Nome da receita
-            <input name="name" required placeholder="Ex.: Arroz de legumes" />
+            <input
+              name="name"
+              required
+              placeholder="Ex.: Arroz de legumes"
+            />
           </label>
 
           <label>
@@ -155,7 +212,9 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
               required
               placeholder={"Arroz, 200, g\nFrango, 300, g\nCebola, 1, un"}
             />
-            <small>Formato: Nome, quantidade, unidade. Um ingrediente por linha.</small>
+            <small>
+              Formato: Nome, quantidade, unidade. Um ingrediente por linha.
+            </small>
           </label>
 
           <label>
@@ -164,12 +223,33 @@ export default function RecipeForm({ onClose, onSaved }: Props) {
               name="instructions"
               rows={6}
               required
-              placeholder={"Lava os alimentos.\nPrepara os ingredientes.\nCozinha e serve."}
+              placeholder={
+                "Lava os alimentos.\nPrepara os ingredientes.\nCozinha e serve."
+              }
             />
             <small>Escreve uma instrução por linha.</small>
           </label>
 
-          {error && <p className="recipe-error" role="alert">{error}</p>}
+          <label>
+            Temporizador por etapa (minutos)
+            <textarea
+              name="stepTimerMinutes"
+              rows={6}
+              placeholder={" \n10\n5"}
+            />
+            <small>
+              Opcional. Cada linha corresponde à mesma linha das instruções.
+              Deixa em branco quando uma etapa não precisar de temporizador.
+              Exemplo: primeira etapa sem tempo, segunda etapa 10 minutos e
+              terceira etapa 5 minutos.
+            </small>
+          </label>
+
+          {error && (
+            <p className="recipe-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="recipe-form-actions">
             <button type="submit">
