@@ -3,19 +3,15 @@
    <description></description>
    <name>button_Voltar</name>
    <tag></tag>
-   <elementGuidId>43cc0da2-e5e8-4b07-b7bd-f30f765ac6a3</elementGuidId>
+   <elementGuidId>6040bf8d-c493-49fa-8005-6ad30f5c4c24</elementGuidId>
    <selectorCollection>
       <entry>
-         <key>XPATH</key>
-         <value>//*[@type = 'button']</value>
-      </entry>
-      <entry>
-         <key>BASIC</key>
-         <value>//*[@type = 'button' and (text() = 'Voltar' or . = 'Voltar')]</value>
-      </entry>
-      <entry>
          <key>CSS</key>
-         <value>[type=&quot;button&quot;]</value>
+         <value>.shopping-list-header [type=&quot;button&quot;]</value>
+      </entry>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-header ')]//*[@type = 'button']</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -27,7 +23,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>b2a5b5d7-028a-4a35-be67-8505187e45f5</webElementGuid>
+      <webElementGuid>45aa9e89-a5c7-42d9-9d4b-6193357aab31</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -35,7 +31,7 @@
       <name>type</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>e713fb20-8b47-4e28-9573-4090208d76ff</webElementGuid>
+      <webElementGuid>de92a993-67cb-4c74-b487-3ee9b5cfeef9</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -43,31 +39,31 @@
       <name>text</name>
       <type>Main</type>
       <value>Voltar</value>
-      <webElementGuid>a1f4d84a-9d77-42e5-a680-87b629cdc9b5</webElementGuid>
+      <webElementGuid>01549b32-644a-47a2-99ca-666ab59abe1a</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>parent</name>
       <type>Main</type>
-      <value>md5.v1-34993b531a1ac82735f48876976b8263</value>
-      <webElementGuid>e3f46d30-dc7c-4572-9124-81b68b31f329</webElementGuid>
+      <value>md5.v1-68ca0c218f4587636a016571fe833286</value>
+      <webElementGuid>8ada58a4-b93c-473a-abcf-3a865b7242e3</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath</name>
       <type>Main</type>
-      <value>//*[@type = 'button']</value>
-      <webElementGuid>90d4fcb5-d56f-497a-9fc5-f21326365221</webElementGuid>
+      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-header ')]//*[@type = 'button']</value>
+      <webElementGuid>d8468091-903d-471e-9fd8-70d2173ea6bb</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath:attributes</name>
       <type>Main</type>
-      <value>//*[@type = 'button']</value>
-      <webElementGuid>a5f50bee-1596-4bcf-8f20-5fcec8c68aef</webElementGuid>
+      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-header ')]//*[@type = 'button']</value>
+      <webElementGuid>cf801f41-eaf1-48f5-878f-e1c199755731</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -75,6 +71,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@type = 'button' and (text() = 'Voltar' or . = 'Voltar')]</value>
-      <webElementGuid>1481f329-2e6c-4d80-af26-624596a2948e</webElementGuid>
+      <webElementGuid>e35ca547-a080-4ba1-9119-90357d815fed</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>

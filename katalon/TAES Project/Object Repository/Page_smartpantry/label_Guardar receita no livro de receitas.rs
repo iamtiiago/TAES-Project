@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>label_Guardar receita no livro de receitas</name>
+   <tag></tag>
+   <elementGuidId>a1f63a10-f0e8-4169-8c42-21617bb2c8d1</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>CSS</key>
+         <value>form > label</value>
+      </entry>
+      <entry>
+         <key>XPATH</key>
+         <value>//form/label</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>label</value>
+      <webElementGuid>11c122b5-d98a-4173-baee-53365a5aca75</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value> Guardar receita no livro de receitas</value>
+      <webElementGuid>8caa77bd-363e-43f4-b0ff-575a8508fe8e</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-a9438e626ccf635b16b247f1e7a0760a</value>
+      <webElementGuid>30b7a877-e87c-4be6-8b2b-e65b826445fc</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//form/label</value>
+      <webElementGuid>2ff6a767-50d0-495d-8c63-ca3850cbabab</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//form/label</value>
+      <webElementGuid>a08d5fc2-1acd-47d5-ad30-771d41441aa7</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//label[(text() = ' Guardar receita no livro de receitas' or . = ' Guardar receita no livro de receitas')]</value>
+      <webElementGuid>e59b6532-8a4b-4916-84c9-a1e7058546f4</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

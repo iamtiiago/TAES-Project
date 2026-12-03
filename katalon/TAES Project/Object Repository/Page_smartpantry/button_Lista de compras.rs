@@ -3,15 +3,15 @@
    <description></description>
    <name>button_Lista de compras</name>
    <tag></tag>
-   <elementGuidId>b67a9227-7dd0-429d-b39f-9a8a057b1822</elementGuidId>
+   <elementGuidId>d61ef228-fb46-4f43-859b-45baf64ece88</elementGuidId>
    <selectorCollection>
       <entry>
          <key>CSS</key>
-         <value>.pantry-header-actions [type=&quot;button&quot;]:nth-child(1)</value>
+         <value>.recipes-header-actions button:first-of-type, .pantry-header-actions button:first-of-type</value>
       </entry>
       <entry>
          <key>XPATH</key>
-         <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
+         <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -23,7 +23,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>81f43130-bff7-45ac-8fe6-f155949b240d</webElementGuid>
+      <webElementGuid>38ff1dd1-0ed3-42db-91b4-2bd24fb313ea</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -31,7 +31,7 @@
       <name>type</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>3efd6c3d-f4df-41d8-accc-fa819d2b187b</webElementGuid>
+      <webElementGuid>92df4acf-7ced-4212-ac91-abe8bfefea46</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -39,31 +39,31 @@
       <name>text</name>
       <type>Main</type>
       <value>Lista de compras</value>
-      <webElementGuid>ec935441-558b-47cf-9f42-7bd84f01fbe0</webElementGuid>
+      <webElementGuid>4911ba20-9e4e-414c-b9d5-2c4cb84c1b45</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>parent</name>
       <type>Main</type>
-      <value>md5.v1-b04ab1e980830d725b401d56ab4da59f</value>
-      <webElementGuid>e325b116-40a3-4be1-9c69-a0b69caf38a9</webElementGuid>
+      <value>md5.v1-91235ca97d96911a534a44f8a6df579b</value>
+      <webElementGuid>b0dc6d57-a83f-4bcf-a50c-fd21271dbbe4</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath</name>
       <type>Main</type>
-      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
-      <webElementGuid>586c624c-dd3a-4ecb-a168-b0cc41eaf69d</webElementGuid>
+      <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
+      <webElementGuid>e96f2967-3a6d-41dc-8c3f-b2a3a41692af</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath:attributes</name>
       <type>Main</type>
-      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
-      <webElementGuid>77901a84-f75f-4d53-8fda-6bc648160c6d</webElementGuid>
+      <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
+      <webElementGuid>dac4ca99-b3fd-466e-b2fb-b7947f5c99e1</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -71,6 +71,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@type = 'button' and (text() = 'Lista de compras' or . = 'Lista de compras')]</value>
-      <webElementGuid>cabc075f-abb1-4505-a150-7e54ecfd77f5</webElementGuid>
+      <webElementGuid>fb12453f-5b83-4866-ae93-3974ce35fc88</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>

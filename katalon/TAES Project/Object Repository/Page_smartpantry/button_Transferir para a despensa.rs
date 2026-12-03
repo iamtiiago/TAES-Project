@@ -3,19 +3,15 @@
    <description></description>
    <name>button_Transferir para a despensa</name>
    <tag></tag>
-   <elementGuidId>edf1387a-c8b1-4c54-adcd-36b985effde6</elementGuidId>
+   <elementGuidId>da65d1dc-80b9-4691-b870-70e4e3321b4e</elementGuidId>
    <selectorCollection>
       <entry>
-         <key>XPATH</key>
-         <value>//li//*[@type = 'button']</value>
-      </entry>
-      <entry>
-         <key>BASIC</key>
-         <value>//*[@type = 'button' and (text() = 'Transferir para a despensa' or . = 'Transferir para a despensa')]</value>
-      </entry>
-      <entry>
          <key>CSS</key>
-         <value>li [type=&quot;button&quot;]</value>
+         <value>li:nth-child(1) [type=&quot;button&quot;]</value>
+      </entry>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[(name() = 'li') and (position() = 1)]//*[@type = 'button']</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -27,7 +23,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>d12f252d-2d4c-4428-a44c-d21b1be3fa43</webElementGuid>
+      <webElementGuid>fc625835-ea61-4977-a5c1-ca45a4920b2b</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -35,7 +31,7 @@
       <name>type</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>6b4edb67-4c06-4bc4-94f3-03b8f19fc2da</webElementGuid>
+      <webElementGuid>ae102a02-4718-440a-a1ff-e85e4e44c05b</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -43,31 +39,31 @@
       <name>text</name>
       <type>Main</type>
       <value>Transferir para a despensa</value>
-      <webElementGuid>4f5f7706-632e-4f26-be40-e9db75f02fff</webElementGuid>
+      <webElementGuid>6ee06e6c-6b7e-4eb8-b4cc-45e97810c4a7</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>parent</name>
       <type>Main</type>
-      <value>md5.v1-1c57094d62488c3f0046d7cb1b65fd5f</value>
-      <webElementGuid>279626be-ca6f-4524-ad55-7f68b8068511</webElementGuid>
+      <value>md5.v1-2f2806e2c4a7d3d2d5ad554baf72336f</value>
+      <webElementGuid>f03591f4-857f-4e3c-bd9d-05c69a5a0753</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath</name>
       <type>Main</type>
-      <value>//li//*[@type = 'button']</value>
-      <webElementGuid>7a14cfc1-f56d-444b-ad3e-9b46a4825ee4</webElementGuid>
+      <value>//*[(name() = 'li') and (position() = 1)]//*[@type = 'button']</value>
+      <webElementGuid>15387137-ee2b-4ff8-9f04-043dc2e38133</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
       <matchCondition>equals</matchCondition>
       <name>xpath:attributes</name>
       <type>Main</type>
-      <value>//li//*[@type = 'button']</value>
-      <webElementGuid>cbb66bae-ec99-4410-b9b9-af5a838ea095</webElementGuid>
+      <value>//*[(name() = 'li') and (position() = 1)]//*[@type = 'button']</value>
+      <webElementGuid>1d376b21-4f63-40b3-89ec-31dd02c3c769</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -75,6 +71,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@type = 'button' and (text() = 'Transferir para a despensa' or . = 'Transferir para a despensa')]</value>
-      <webElementGuid>9c28b4a0-e9ca-46be-8b4e-9a15a2a09288</webElementGuid>
+      <webElementGuid>5420546d-eaff-455e-a5f4-8f5a32daeb83</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>
