@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>button_open-recipes</name>
+   <tag></tag>
+   <elementGuidId>00ba0448-1cc4-4dfc-8d54-dd57457695bd</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>CSS</key>
+         <value>#open-recipes</value>
+      </entry>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@id = 'open-recipes']</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@id = 'open-recipes' and @type = 'button' and (text() = 'Abrir receitas' or . = 'Abrir receitas')]</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>8e1fcf33-fd8f-4126-8a2b-074b5abbd479</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>id</name>
+      <type>Main</type>
+      <value>open-recipes</value>
+      <webElementGuid>114a9a2f-2bf0-4194-a452-2e05e7b14e85</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>type</name>
+      <type>Main</type>
+      <value>button</value>
+      <webElementGuid>d8eaf2c6-b741-49a4-b975-9447147a1a83</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Abrir receitas</value>
+      <webElementGuid>572730eb-6024-427f-8048-8663dc11a61c</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-e2a71abaa8e3168d4e8e98c6f688e6ae</value>
+      <webElementGuid>4e17b24b-8192-4bb5-b651-0a87ba7fa215</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@id = 'open-recipes']</value>
+      <webElementGuid>a1794fe0-f1a0-4bac-9c5a-42ad0a8f1b91</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@id = 'open-recipes']</value>
+      <webElementGuid>d49dded2-2060-4f62-9327-63be8f616add</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//button[@id = 'open-recipes' and @type = 'button' and (text() = 'Abrir receitas' or . = 'Abrir receitas')]</value>
+      <webElementGuid>6cf740f8-ab24-4cb8-89b8-3de9ea71b10b</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

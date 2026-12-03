@@ -6,16 +6,16 @@
    <elementGuidId>a417903a-15a8-49b1-918a-19c0bc3f19c2</elementGuidId>
    <selectorCollection>
       <entry>
+         <key>CSS</key>
+         <value>#save-profile</value>
+      </entry>
+      <entry>
          <key>XPATH</key>
          <value>//*[@id = 'save-profile']</value>
       </entry>
       <entry>
          <key>BASIC</key>
          <value>//*[@id = 'save-profile' and @type = 'submit' and (text() = 'Guardar perfil' or . = 'Guardar perfil')]</value>
-      </entry>
-      <entry>
-         <key>CSS</key>
-         <value>#save-profile</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -33,7 +33,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>f1b56bdb-f767-4694-91f8-e8b4762d07f7</webElementGuid>
+      <webElementGuid>7ae4044a-e020-4138-a479-498de7b34c44</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -41,7 +41,7 @@
       <name>id</name>
       <type>Main</type>
       <value>save-profile</value>
-      <webElementGuid>5714a156-dbf6-461e-aaca-2e224c259afd</webElementGuid>
+      <webElementGuid>93d583cf-73a6-401b-ad66-1fc9e5d67f77</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -49,7 +49,7 @@
       <name>type</name>
       <type>Main</type>
       <value>submit</value>
-      <webElementGuid>fb070224-5112-4dfb-95a7-4b56802da2c8</webElementGuid>
+      <webElementGuid>6c528f4a-55f4-48bf-a557-a997f68f9f80</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -57,7 +57,7 @@
       <name>text</name>
       <type>Main</type>
       <value>Guardar perfil</value>
-      <webElementGuid>8cc7293a-3e32-4fc2-a31e-e5d20dfb2e77</webElementGuid>
+      <webElementGuid>a5c50b00-74c0-4d39-93e3-94acc1b0c896</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -65,7 +65,7 @@
       <name>parent</name>
       <type>Main</type>
       <value>md5.v1-b8bef5bdefa17ae80eb488e181d6de13</value>
-      <webElementGuid>560ada18-51bf-407b-a5ce-251d8fe43706</webElementGuid>
+      <webElementGuid>bd23dac7-2a73-4a21-92ea-6eedf1449f28</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -73,7 +73,7 @@
       <name>xpath</name>
       <type>Main</type>
       <value>//*[@id = 'save-profile']</value>
-      <webElementGuid>103b61f0-5c5b-45f3-9868-08c3f6bd73c7</webElementGuid>
+      <webElementGuid>e3484edb-d331-4403-840c-60f39092bede</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -81,7 +81,7 @@
       <name>xpath:attributes</name>
       <type>Main</type>
       <value>//*[@id = 'save-profile']</value>
-      <webElementGuid>500eb42d-ee36-42b8-8e8a-5a45e39c3880</webElementGuid>
+      <webElementGuid>6b47a5b4-b0db-467d-9deb-e9e5ddeefcec</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -89,6 +89,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@id = 'save-profile' and @type = 'submit' and (text() = 'Guardar perfil' or . = 'Guardar perfil')]</value>
-      <webElementGuid>ad31242c-8d20-46d4-96ac-0a91a3f4528c</webElementGuid>
+      <webElementGuid>7eac480d-5465-4087-933d-11c50881d178</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>
