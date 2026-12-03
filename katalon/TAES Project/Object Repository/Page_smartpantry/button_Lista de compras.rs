@@ -7,11 +7,11 @@
    <selectorCollection>
       <entry>
          <key>CSS</key>
-         <value>.recipes-header-actions [type=&quot;button&quot;]:nth-child(1)</value>
+         <value>.recipes-header-actions button:first-of-type, .pantry-header-actions button:first-of-type</value>
       </entry>
       <entry>
          <key>XPATH</key>
-         <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
+         <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -54,7 +54,7 @@
       <matchCondition>equals</matchCondition>
       <name>xpath</name>
       <type>Main</type>
-      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
+      <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
       <webElementGuid>e96f2967-3a6d-41dc-8c3f-b2a3a41692af</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
@@ -62,7 +62,7 @@
       <matchCondition>equals</matchCondition>
       <name>xpath:attributes</name>
       <type>Main</type>
-      <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ')]//*[(@type = 'button') and (position() = 1)]</value>
+      <value>//header//*[contains(concat(' ', normalize-space(@class), ' '), ' recipes-header-actions ') or contains(concat(' ', normalize-space(@class), ' '), ' pantry-header-actions ')]//button[@type = 'button' and normalize-space(.) = 'Lista de compras']</value>
       <webElementGuid>dac4ca99-b3fd-466e-b2fb-b7947f5c99e1</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>

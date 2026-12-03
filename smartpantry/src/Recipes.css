@@ -768,3 +768,52 @@
     flex-direction: column;
   }
 }
+
+.cooking-timer {
+  position: relative;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.cooking-timer-display {
+  color: #26734d;
+  letter-spacing: 2px;
+}
+
+.cooking-timer input:disabled {
+  background: #eee;
+  color: #666;
+  cursor: not-allowed;
+}
+
+.cooking-timer-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cooking-timer-finished {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 14px;
+  border: 1px solid #e4b85c;
+  border-radius: 9px;
+  background: #fff4d6;
+  color: #87520b;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  animation: timer-finished-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes timer-finished-pulse {
+  0%,
+  100% {
+    background: #fff4d6;
+  }
+
+  50% {
+    background: #ffe8ad;
+  }
+}

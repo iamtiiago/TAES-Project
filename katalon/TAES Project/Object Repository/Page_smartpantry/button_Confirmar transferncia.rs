@@ -3,15 +3,19 @@
    <description></description>
    <name>button_Confirmar transferncia</name>
    <tag></tag>
-   <elementGuidId>503c3677-fd36-46f5-b0da-0316d5bdfc9a</elementGuidId>
+   <elementGuidId>1169036c-a679-4bf0-ab4c-12c897bc28c2</elementGuidId>
    <selectorCollection>
-      <entry>
-         <key>CSS</key>
-         <value>.shopping-list-transfer-actions [type=&quot;submit&quot;]</value>
-      </entry>
       <entry>
          <key>XPATH</key>
          <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-transfer-actions ')]//*[@type = 'submit']</value>
+      </entry>
+      <entry>
+         <key>BASIC</key>
+         <value>//*[@type = 'submit' and (text() = 'Confirmar transferência' or . = 'Confirmar transferência')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>.shopping-list-transfer-actions [type=&quot;submit&quot;]</value>
       </entry>
    </selectorCollection>
    <selectorMethod>XPATH</selectorMethod>
@@ -23,7 +27,7 @@
       <name>tag</name>
       <type>Main</type>
       <value>button</value>
-      <webElementGuid>f2e3f433-74c7-4ae4-a973-e4f5d9cae6e5</webElementGuid>
+      <webElementGuid>a68be360-a899-4b5d-854c-8aeddd42565f</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -31,7 +35,7 @@
       <name>type</name>
       <type>Main</type>
       <value>submit</value>
-      <webElementGuid>8ca3d81d-06e4-4b0d-9c25-f01962039c06</webElementGuid>
+      <webElementGuid>738af9ec-13e6-4d75-859f-77efe655310d</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>true</isSelected>
@@ -39,7 +43,7 @@
       <name>text</name>
       <type>Main</type>
       <value>Confirmar transferência</value>
-      <webElementGuid>8076de53-c5c1-476b-8782-5c316f856af2</webElementGuid>
+      <webElementGuid>7c964c67-257d-452f-80e5-950091b28366</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -47,7 +51,7 @@
       <name>parent</name>
       <type>Main</type>
       <value>md5.v1-ce895069600d49450122cec2596b9601</value>
-      <webElementGuid>c1b15965-7ede-4cb1-a03d-c31e99118182</webElementGuid>
+      <webElementGuid>7730c021-1526-47c0-9563-8248dacf89b5</webElementGuid>
    </webElementProperties>
    <webElementProperties>
       <isSelected>false</isSelected>
@@ -55,7 +59,7 @@
       <name>xpath</name>
       <type>Main</type>
       <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-transfer-actions ')]//*[@type = 'submit']</value>
-      <webElementGuid>c8a37377-6332-4269-99b4-7f2b5a6f1fd5</webElementGuid>
+      <webElementGuid>16fe4c36-1501-42f3-b0c6-3881b2a67e7a</webElementGuid>
    </webElementProperties>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -63,7 +67,7 @@
       <name>xpath:attributes</name>
       <type>Main</type>
       <value>//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' shopping-list-transfer-actions ')]//*[@type = 'submit']</value>
-      <webElementGuid>bffdda5f-da91-4162-9873-209f7610a01e</webElementGuid>
+      <webElementGuid>21aadc29-4002-4d1c-9cfa-b8c26cea1fc8</webElementGuid>
    </webElementXpaths>
    <webElementXpaths>
       <isSelected>false</isSelected>
@@ -71,6 +75,6 @@
       <name>xpath:customAttributes</name>
       <type>Main</type>
       <value>//button[@type = 'submit' and (text() = 'Confirmar transferência' or . = 'Confirmar transferência')]</value>
-      <webElementGuid>27b5b6cf-db27-4343-bd1c-4070c82ad589</webElementGuid>
+      <webElementGuid>5a8a1808-115e-4b48-a533-774b036aa02a</webElementGuid>
    </webElementXpaths>
 </WebElementEntity>
