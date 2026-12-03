@@ -43,6 +43,8 @@ export interface Recipe {
   instructions: string[];
   preparationCount: number;
   isSaved?: boolean;
+
+  stepTimerMinutes?: (number | null)[];
 }
 
 export interface RecipeCollection {
