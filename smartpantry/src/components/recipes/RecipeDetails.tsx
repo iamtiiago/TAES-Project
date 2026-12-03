@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   Recipe,
   RecipeCollection,
@@ -33,7 +33,7 @@ export default function RecipeDetails({
   >(() => recipe.ingredients.map((ingredient) => ({ ...ingredient })));
 
   const [saving, setSaving] = useState(false);
-  const [completed, setCompleted] = useState(false);
+  const [confirmedPreparations, setConfirmedPreparations] = useState<number | null>(null);
   const [addingToShoppingList, setAddingToShoppingList] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -42,27 +42,8 @@ export default function RecipeDetails({
   const [collectionError, setCollectionError] = useState("");
   const [addingToCollection, setAddingToCollection] = useState(false);
   const [shoppingListMessage, setShoppingListMessage] = useState("");
-  const [preparationCount, setPreparationCount] = useState(
-    recipe.preparationCount ?? 0
-  );
-
-  useEffect(() => {
-    setAdjustedIngredients(
-      recipe.ingredients.map((ingredient) => ({ ...ingredient }))
-    );
-
-    setCompleted(false);
-    setAddingToShoppingList(false);
-    setSaving(false);
-    setError("");
-    setSuccessMessage("");
-    setTargetCollectionId("");
-    setCollectionMessage("");
-    setCollectionError("");
-    setAddingToCollection(false);
-    setShoppingListMessage("");
-    setPreparationCount(recipe.preparationCount ?? 0);
-  }, [recipe.id, recipe.ingredients, recipe.preparationCount]);
+  const completed = confirmedPreparations !== null;
+  const preparationCount = Math.max(confirmedPreparations ?? 0, recipe.preparationCount ?? 0);
 
   const adjustedRecipe = useMemo(
     () => ({
@@ -86,7 +67,7 @@ export default function RecipeDetails({
 
     setError("");
     setSuccessMessage("");
-    setCompleted(false);
+    setConfirmedPreparations(null);
   }
 
   const hasValidQuantities = adjustedIngredients.every(
@@ -142,8 +123,7 @@ export default function RecipeDetails({
     setSuccessMessage("");
 
     try {
-      setPreparationCount(await registerRecipePreparation(recipe.id, adjustedIngredients));
-      setCompleted(true);
+      setConfirmedPreparations(await registerRecipePreparation(recipe.id, adjustedIngredients));
 
       setSuccessMessage(
         "Confeção confirmada! As quantidades foram descontadas da despensa e a preparação foi registada."

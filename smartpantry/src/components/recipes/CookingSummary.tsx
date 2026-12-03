@@ -12,7 +12,11 @@ interface Props {
 export default function CookingSummary({ recipe, onBack, onExit }: Props) {
   const [ingredients, setIngredients] = useState(recipe.ingredients);
   const [saving, setSaving] = useState(false);
-  const [completion, setCompletion] = useState<"stock" | "skip" | null>(null);
+  const [saveRecipe, setSaveRecipe] = useState(false);
+  const [completion, setCompletion] = useState<{
+    updatedStock: boolean;
+    preparationCount: number;
+  } | null>(null);
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -40,8 +44,12 @@ export default function CookingSummary({ recipe, onBack, onExit }: Props) {
     setError("");
 
     try {
-      await registerRecipePreparation(recipe.id, updateStock ? ingredients : undefined);
-      setCompletion(updateStock ? "stock" : "skip");
+      const preparationCount = await registerRecipePreparation(
+        recipe.id,
+        updateStock ? ingredients : undefined,
+        { saveRecipe }
+      );
+      setCompletion({ updatedStock: updateStock, preparationCount });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível concluir a refeição.");
       submitting.current = false;
@@ -57,8 +65,13 @@ export default function CookingSummary({ recipe, onBack, onExit }: Props) {
           <h1 id="cooking-summary-title" ref={heading} tabIndex={-1}>Receita concluída</h1>
           <p>Terminaste a preparação de “{recipe.name}”.</p>
           <p role="status">
-            {completion === "stock" ? "Despensa atualizada." : "Refeição concluída sem atualizar a despensa."}
+            {completion.updatedStock ? "Despensa atualizada." : "Refeição concluída sem atualizar a despensa."}
           </p>
+          <p className="cooking-preparation-count">
+            Já preparaste esta receita <strong>{completion.preparationCount}</strong>
+            {" "}{completion.preparationCount === 1 ? "vez" : "vezes"}.
+          </p>
+          {saveRecipe && <p>Receita guardada no livro de receitas.</p>}
           <button type="button" onClick={onExit}>Voltar à receita</button>
         </section>
       </main>
@@ -89,6 +102,19 @@ export default function CookingSummary({ recipe, onBack, onExit }: Props) {
           )}
           {error && <p className="recipe-error" role="alert">{error}</p>}
           {saving && <p role="status">A concluir a refeição…</p>}
+          {recipe.isSaved ? (
+            <p>Esta receita já está guardada.</p>
+          ) : (
+            <label>
+              <input
+                type="checkbox"
+                checked={saveRecipe}
+                disabled={saving}
+                onChange={(event) => setSaveRecipe(event.currentTarget.checked)}
+              />
+              {" "}Guardar receita no livro de receitas
+            </label>
+          )}
           <div className="recipe-cooking-actions">
             <button type="submit" disabled={saving || !canConfirm}>Confirmar e descontar stock</button>
             <button type="button" disabled={saving} onClick={() => void complete(false)}>

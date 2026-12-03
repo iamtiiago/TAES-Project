@@ -71,6 +71,7 @@ function isRecipe(value: unknown): value is Recipe {
     typeof value.preparationTime === "number" && Number.isFinite(value.preparationTime) && value.preparationTime > 0 &&
     (value.mealType === "Pequeno-almoço" || value.mealType === "Almoço" || value.mealType === "Jantar" || value.mealType === "Lanche" || value.mealType === "Sobremesa") &&
     typeof value.servings === "number" && Number.isInteger(value.servings) && value.servings > 0 &&
+    (value.isSaved === undefined || typeof value.isSaved === "boolean") &&
     Array.isArray(value.ingredients) && value.ingredients.every(isRecipeIngredient) &&
     Array.isArray(value.instructions) && value.instructions.every((instruction) => typeof instruction === "string");
 }

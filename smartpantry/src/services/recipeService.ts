@@ -6,7 +6,7 @@ import {
   toBaseQuantity,
 } from "../utils/recipeUtils.ts";
 
-export type NewRecipe = Omit<Recipe, "id" | "preparationCount">;
+export type NewRecipe = Omit<Recipe, "id" | "preparationCount" | "isSaved">;
 
 export async function initializeRecipes(): Promise<void> {
   const count = await db.recipes.count();
@@ -31,6 +31,7 @@ export async function addRecipe(recipe: NewRecipe): Promise<number> {
   return db.recipes.add({
     ...recipe,
     preparationCount: 0,
+    isSaved: true,
   });
 }
 
@@ -40,7 +41,8 @@ export async function deleteRecipe(id: number): Promise<void> {
 
 export async function registerRecipePreparation(
   recipeId: number,
-  consumedIngredients?: RecipeIngredient[]
+  consumedIngredients?: RecipeIngredient[],
+  { saveRecipe = false }: { saveRecipe?: boolean } = {}
 ): Promise<number> {
   const tables = consumedIngredients ? [db.recipes, db.pantry] : [db.recipes];
   return db.transaction("rw", tables, async () => {
@@ -56,9 +58,9 @@ export async function registerRecipePreparation(
 
     const preparationCount = (recipe.preparationCount ?? 0) + 1;
 
-    await db.recipes.update(recipeId, {
-      preparationCount,
-    });
+    const changes: Partial<Recipe> = { preparationCount };
+    if (saveRecipe) changes.isSaved = true;
+    await db.recipes.update(recipeId, changes);
 
     return preparationCount;
   });
