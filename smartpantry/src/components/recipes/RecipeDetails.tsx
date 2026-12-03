@@ -6,12 +6,10 @@ import type {
   RecipeIngredient,
 } from "../../db/db";
 import { useMissingIngredients } from "../../hooks/useMissingIngredients";
-import {
-  consumeRecipeIngredients,
-  incrementRecipePreparation,
-} from "../../services/recipeService";
+import { registerRecipePreparation } from "../../services/recipeService";
 import { addMissingIngredientsToShoppingList } from "../../services/shoppingListService";
 import MissingIngredients from "./MissingIngredients";
+import RecipeConsumptionFields from "./RecipeConsumptionFields";
 
 interface Props {
   recipe: Recipe;
@@ -79,9 +77,7 @@ export default function RecipeDetails({
   const { missingIngredients, loading } =
     useMissingIngredients(adjustedRecipe);
 
-  function handleQuantityChange(index: number, value: string) {
-    const quantity = value === "" ? 0 : Number(value);
-
+  function handleQuantityChange(index: number, quantity: number) {
     setAdjustedIngredients((current) =>
       current.map((ingredient, currentIndex) =>
         currentIndex === index ? { ...ingredient, quantity } : ingredient
@@ -146,10 +142,7 @@ export default function RecipeDetails({
     setSuccessMessage("");
 
     try {
-      await consumeRecipeIngredients(adjustedIngredients);
-      await incrementRecipePreparation(recipe.id);
-
-      setPreparationCount((current) => current + 1);
+      setPreparationCount(await registerRecipePreparation(recipe.id, adjustedIngredients));
       setCompleted(true);
 
       setSuccessMessage(
@@ -295,31 +288,11 @@ export default function RecipeDetails({
         quantidades serão retiradas da tua despensa.
       </p>
 
-      <div className="recipe-cooking-ingredients">
-        {adjustedIngredients.map((ingredient, index) => (
-          <div
-            className="recipe-cooking-ingredient"
-            key={`${ingredient.name}-${index}`}
-          >
-            <label htmlFor={`ingredient-${index}`}>
-              <strong>{ingredient.name}</strong>
-              <span>Quantidade a descontar ({ingredient.unit})</span>
-            </label>
-
-            <input
-              id={`ingredient-${index}`}
-              type="number"
-              min="0"
-              step="any"
-              value={ingredient.quantity}
-              disabled={saving || completed}
-              onChange={(event) =>
-                handleQuantityChange(index, event.target.value)
-              }
-            />
-          </div>
-        ))}
-      </div>
+      <RecipeConsumptionFields
+        ingredients={adjustedIngredients}
+        disabled={saving || completed}
+        onQuantityChange={handleQuantityChange}
+      />
 
       {!hasIngredients && (
         <p className="recipe-error" role="alert">
