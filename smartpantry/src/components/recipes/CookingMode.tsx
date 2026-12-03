@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
+import { getStepIngredients } from "../../utils/recipeUtils";
 import CookingSummary from "./CookingSummary";
 
 interface StepTimerState {
@@ -131,8 +132,22 @@ export default function CookingMode({ recipe, onExit }: Props) {
   }
 
   const timer = timers[currentStep];
+  const instruction = recipe.instructions[currentStep];
+  const stepIngredients = getStepIngredients(instruction, recipe.ingredients);
+  const lastStep = recipe.instructions.length - 1;
   const isFirstStep = currentStep === 0;
-  const isLastStep = currentStep === recipe.instructions.length - 1;
+  const isLastStep = currentStep === lastStep;
+
+  function moveStep(offset: -1 | 1) {
+    setCurrentStep((step) => Math.min(lastStep, Math.max(0, step + offset)));
+  }
+
+  function handleNavigationKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      moveStep(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  }
 
   function updateCurrentTimer(update: (timer: StepTimerState) => StepTimerState) {
     setTimers((currentTimers) =>
@@ -172,7 +187,21 @@ export default function CookingMode({ recipe, onExit }: Props) {
 
       <section className="cooking-step" aria-live="polite">
         <p className="cooking-step-number">Passo {currentStep + 1}</p>
-        <p className="cooking-instruction">{recipe.instructions[currentStep]}</p>
+        <p className="cooking-instruction">{instruction}</p>
+        {stepIngredients.length > 0 && (
+          <>
+            <h2>Ingredientes deste passo</h2>
+            <ul className="recipe-ingredients">
+              {stepIngredients.map((ingredient, index) => (
+                <li key={index}>
+                  <strong>{ingredient.name}</strong>
+                  {" — "}{ingredient.quantity.toLocaleString("pt-PT")} {ingredient.unit}
+                  {ingredient.fromRecipe && " no total da receita"}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <TimerPanel
@@ -187,11 +216,15 @@ export default function CookingMode({ recipe, onExit }: Props) {
         }))}
       />
 
-      <nav className="cooking-navigation" aria-label="Navegação entre passos">
+      <nav
+        className="cooking-navigation"
+        aria-label="Navegação entre passos"
+        onKeyDown={handleNavigationKey}
+      >
         <button
           type="button"
           disabled={isFirstStep}
-          onClick={() => setCurrentStep((step) => step - 1)}
+          onClick={() => moveStep(-1)}
         >
           Passo anterior
         </button>
@@ -200,7 +233,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
             Concluir receita
           </button>
         ) : (
-          <button type="button" onClick={() => setCurrentStep((step) => step + 1)}>
+          <button type="button" onClick={() => moveStep(1)}>
             Próximo passo
           </button>
         )}
