@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
-import { registerRecipePreparation } from "../../services/recipeService";
 import { getStepIngredients } from "../../utils/recipeUtils";
 import CookingSummary from "./CookingSummary";
 
@@ -140,8 +139,6 @@ export default function CookingMode({ recipe, onExit }: Props) {
   const isLastStep = currentStep === lastStep;
 
   function moveStep(offset: -1 | 1) {
-    if (saving) return;
-
     setCurrentStep((step) => Math.min(lastStep, Math.max(0, step + offset)));
   }
 
@@ -185,7 +182,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
           <p className="cooking-progress">Passo {currentStep + 1} de {recipe.instructions.length}</p>
           <h1>{recipe.name}</h1>
         </div>
-        <button type="button" onClick={onExit} disabled={saving}>Sair da preparação</button>
+        <button type="button" onClick={onExit}>Sair da preparação</button>
       </header>
 
       <section className="cooking-step" aria-live="polite">
@@ -219,8 +216,6 @@ export default function CookingMode({ recipe, onExit }: Props) {
         }))}
       />
 
-      {error && <p className="recipe-error" role="alert">{error}</p>}
-
       <nav
         className="cooking-navigation"
         aria-label="Navegação entre passos"
@@ -228,7 +223,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
       >
         <button
           type="button"
-          disabled={isFirstStep || saving}
+          disabled={isFirstStep}
           onClick={() => moveStep(-1)}
         >
           Passo anterior
