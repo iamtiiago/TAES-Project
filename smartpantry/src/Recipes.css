@@ -163,6 +163,11 @@
   transition: border-color 0.2s, transform 0.2s;
 }
 
+.recipe-card-actions {
+  display: grid;
+  gap: 8px;
+}
+
 .recipe-card:hover {
   border-color: #26734d;
   transform: translateY(-2px);

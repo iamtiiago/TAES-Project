@@ -1,5 +1,10 @@
-import { db, type PantryItem, type ShoppingListItem } from "../db/db";
-import { normalizeIngredientName, toBaseQuantity, type MissingIngredient } from "../utils/recipeUtils";
+import { db, type PantryItem, type Recipe, type ShoppingListItem } from "../db/db.ts";
+import {
+  calculateMissingIngredients,
+  normalizeIngredientName,
+  toBaseQuantity,
+  type MissingIngredient,
+} from "../utils/recipeUtils.ts";
 
 interface ShoppingItemDraft {
   name: string;
@@ -93,6 +98,16 @@ export async function addMissingIngredientsToShoppingList(
   });
 
   return itemsToAdd.length;
+}
+
+export async function addMissingRecipeIngredientsToShoppingList(
+  recipe: Pick<Recipe, "ingredients" | "servings">
+): Promise<number> {
+  return db.transaction("rw", db.pantry, db.shoppingList, async () => {
+    const pantry = await db.pantry.toArray();
+    const missing = calculateMissingIngredients(recipe.ingredients, pantry, recipe.servings);
+    return addMissingIngredientsToShoppingList(missing);
+  });
 }
 
 export async function updateShoppingListItemStatus(id: number, checked: boolean): Promise<void> {
