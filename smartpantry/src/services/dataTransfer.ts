@@ -4,6 +4,7 @@ import {
   type HouseholdProfile,
   type PantryItem,
   type Recipe,
+  type RecipeCollection,
   type SavedRecipe,
   type ShoppingListItem,
 } from "../db/db.ts";
@@ -17,6 +18,7 @@ export interface SmartPantryBackup {
     pantry: PantryItem[];
     recipes: Recipe[];
     recipeBook: SavedRecipe[];
+    collections: RecipeCollection[];
     shoppingList: ShoppingListItem[];
     activeProfileId: string | null;
   };
@@ -54,6 +56,14 @@ function isRecipeBookItem(value: unknown): value is SavedRecipe {
   return isRecord(value) &&
     typeof value.id === "string" && value.id.length > 0 &&
     typeof value.title === "string" && value.title.trim().length > 0;
+}
+
+function isRecipeCollection(value: unknown): value is RecipeCollection {
+  return isRecord(value) &&
+    typeof value.id === "string" && value.id.length > 0 &&
+    typeof value.name === "string" && value.name.trim().length > 0 &&
+    Array.isArray(value.recipeIds) &&
+    value.recipeIds.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
 }
 
 function isRecipeIngredient(value: unknown): boolean {
@@ -125,15 +135,17 @@ function parseBackup(text: string): SmartPantryBackup {
         pantry,
         recipes: [],
         recipeBook: recipes,
+        collections: [],
         shoppingList: shoppingList ?? [],
         activeProfileId,
       },
     };
   }
 
-  const { recipes, recipeBook } = value.data;
+  const { recipes, recipeBook, collections = [] } = value.data;
   if (value.version !== 2 || !Array.isArray(recipes) || !recipes.every(isRecipe) ||
-    !Array.isArray(recipeBook) || !recipeBook.every(isRecipeBookItem)) {
+    !Array.isArray(recipeBook) || !recipeBook.every(isRecipeBookItem) ||
+    !Array.isArray(collections) || !collections.every(isRecipeCollection)) {
     throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
   }
 
@@ -141,47 +153,45 @@ function parseBackup(text: string): SmartPantryBackup {
     format: "smartpantry-backup",
     version: 2,
     exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : "",
-    data: { profiles, pantry, recipes, recipeBook, shoppingList: shoppingList ?? [], activeProfileId },
+    data: { profiles, pantry, recipes, recipeBook, collections, shoppingList: shoppingList ?? [], activeProfileId },
   };
 }
 
-export async function exportApplicationData(): Promise<SmartPantryBackup> {
-  const [profiles, pantry, recipes, recipeBook, shoppingList, activeProfileId] = await Promise.all([
-    db.profiles.toArray(),
-    db.pantry.toArray(),
-    db.recipes.toArray(),
-    db.recipeBook.toArray(),
-    db.shoppingList.toArray(),
-    getActiveProfileId(),
-  ]);
+const backupTables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.collections, db.shoppingList];
 
-  return {
-    format: "smartpantry-backup",
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    data: {
-      profiles,
-      pantry,
-      recipes,
-      recipeBook,
-      shoppingList,
-      activeProfileId: activeProfileId ?? null,
-    },
-  };
+export async function exportApplicationData(): Promise<SmartPantryBackup> {
+  return db.transaction("r", backupTables, async () => {
+    const [profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId] = await Promise.all([
+      db.profiles.toArray(),
+      db.pantry.toArray(),
+      db.recipes.toArray(),
+      db.recipeBook.toArray(),
+      db.collections.toArray(),
+      db.shoppingList.toArray(),
+      getActiveProfileId(),
+    ]);
+
+    return {
+      format: "smartpantry-backup",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      data: { profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId: activeProfileId ?? null },
+    };
+  });
 }
 
 export async function importApplicationData(text: string): Promise<void> {
   const backup = parseBackup(text);
-  const { profiles, pantry, recipes, recipeBook, shoppingList, activeProfileId } = backup.data;
+  const { profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId } = backup.data;
 
-  const tables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.shoppingList];
-  await db.transaction("rw", tables, async () => {
+  await db.transaction("rw", backupTables, async () => {
     await Promise.all([
       db.profiles.clear(),
       db.settings.clear(),
       db.pantry.clear(),
       db.recipes.clear(),
       db.recipeBook.clear(),
+      db.collections.clear(),
       db.shoppingList.clear(),
     ]);
 
@@ -189,6 +199,7 @@ export async function importApplicationData(text: string): Promise<void> {
     if (pantry.length > 0) await db.pantry.bulkPut(pantry);
     if (recipes.length > 0) await db.recipes.bulkPut(recipes);
     if (recipeBook.length > 0) await db.recipeBook.bulkPut(recipeBook);
+    if (collections.length > 0) await db.collections.bulkPut(collections);
     if (shoppingList.length > 0) await db.shoppingList.bulkPut(shoppingList);
     if (activeProfileId) await db.settings.put({ key: "activeProfileId", value: activeProfileId });
   });

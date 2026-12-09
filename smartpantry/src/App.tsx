@@ -190,6 +190,16 @@ export default function App() {
 
   const { profiles, activeProfile } = result;
   const activeProfileId = activeProfile?.id;
+  const exportButton = (
+    <button
+      id="export-application-data"
+      type="button"
+      disabled={saving || deleting !== null || transferringData}
+      onClick={() => void handleExport()}
+    >
+      {transferringData ? "A processar..." : "Exportar dados"}
+    </button>
+  );
 
   if (editing || isCreating || profiles.length === 0) {
     const currentProfile = editing;
@@ -207,8 +217,9 @@ export default function App() {
 
         {profiles.length === 0 && (
           <section className="profile-summary" aria-labelledby="initial-import-title">
-            <h3 id="initial-import-title">Já tens uma cópia de segurança?</h3>
+            <h3 id="initial-import-title">Cópia de segurança</h3>
             <p>Importa o teu ficheiro JSON para recuperar os dados guardados noutro dispositivo.</p>
+            {exportButton}
             <label htmlFor="import-application-data-initial">
               Importar ficheiro JSON
               <input
@@ -384,16 +395,9 @@ export default function App() {
 
       <section className="profile-summary" aria-labelledby="data-transfer-title">
         <h2 id="data-transfer-title">Cópia de segurança</h2>
-        <p>Exporta os perfis, a despensa e as receitas para um ficheiro JSON.</p>
+        <p>Exporta os perfis, a despensa, as receitas, as coleções e a lista de compras para um ficheiro JSON.</p>
         <div className="profile-actions">
-          <button
-            id="export-application-data"
-            type="button"
-            disabled={saving || deleting !== null || transferringData}
-            onClick={() => void handleExport()}
-          >
-            {transferringData ? "A processar..." : "Exportar dados"}
-          </button>
+          {exportButton}
           <label htmlFor="import-application-data">
             Importar ficheiro JSON
             <input
