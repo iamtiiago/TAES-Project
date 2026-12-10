@@ -53,16 +53,16 @@ export default function RecipeCard({
         <p>{recipe.description}</p>
 
         <div className="recipe-meta">
-          <span>◷ {recipe.preparationTime} min</span>
-          <span>♟ {recipe.servings} porções</span>
+          <span>{recipe.preparationTime} min</span>
+          <span>{recipe.servings} {recipe.servings === 1 ? "porção" : "porções"}</span>
         </div>
 
         <p className="recipe-preparation-count">
-          🍳 Preparada {recipe.preparationCount ?? 0} vezes
+          Preparada {recipe.preparationCount ?? 0} {recipe.preparationCount === 1 ? "vez" : "vezes"}
         </p>
 
         <div className="recipe-card-actions">
-          <button type="button" onClick={() => onSelect(recipe)}>
+          <button type="button" className="button-primary" onClick={() => onSelect(recipe)}>
             {selected ? "Receita selecionada" : "Ver receita"}
           </button>
           <button type="button" disabled={adding} onClick={() => void handleAddMissingIngredients()}>

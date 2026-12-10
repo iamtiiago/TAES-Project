@@ -144,7 +144,7 @@ export default function ShoppingList({ onBack }: Props) {
         </section>
       )}
 
-      <section className="shopping-list-section" aria-labelledby="manual-item-title">
+      <section className="shopping-list-section shopping-list-editor" aria-labelledby="manual-item-title">
         <h2 id="manual-item-title">Adicionar produto</h2>
         <form className="shopping-list-form" onSubmit={(event) => void handleManualItem(event)}>
           <fieldset disabled={adding || transferOpen}>
@@ -162,7 +162,7 @@ export default function ShoppingList({ onBack }: Props) {
                 {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
               </select>
             </label>
-            <button type="submit">{adding ? "A adicionar..." : "Adicionar à lista"}</button>
+            <button className="button-primary" type="submit">{adding ? "A adicionar..." : "Adicionar à lista"}</button>
           </fieldset>
         </form>
       </section>
@@ -227,11 +227,11 @@ export default function ShoppingList({ onBack }: Props) {
       )}
 
       {transferOpen && (
-        <section className="shopping-list-section" aria-labelledby="transfer-title">
+        <section className="shopping-list-section shopping-list-editor" aria-labelledby="transfer-title">
           <h2 id="transfer-title" ref={transferHeading} tabIndex={-1}>
             {singleTransfer ? `Transferir ${transferItems[0].name}` : "Transferir produtos comprados"}
           </h2>
-          <form onSubmit={(event) => void handleTransfer(event)}>
+          <form className="shopping-list-transfer-list" onSubmit={(event) => void handleTransfer(event)}>
             {transferItems.map((item) => (
               <fieldset key={item.id} className="shopping-list-transfer-product" disabled={transferring}>
                 <legend>{item.name}</legend>
@@ -272,7 +272,7 @@ export default function ShoppingList({ onBack }: Props) {
             ))}
             {error && <p className="shopping-list-error" role="alert">{error}</p>}
             <div className="shopping-list-transfer-actions">
-              <button type="submit" disabled={transferring}>
+              <button className="button-primary" type="submit" disabled={transferring}>
                 {transferring ? "A transferir..." : "Confirmar transferência"}
               </button>
               <button type="button" disabled={transferring} onClick={cancelTransfer}>Cancelar</button>

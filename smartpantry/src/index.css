@@ -1,130 +1,265 @@
+@font-face {
+  font-family: "DM Serif Text";
+  src: url("./assets/dm-serif-text.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper: #faf8f2;
+  --surface: #ffffff;
+  --ink: #1f2a1d;
+  --muted: #5f6a5b;
+  --line: #e2ddd0;
+  --accent: #3b5136;
+  --accent-strong: #2c3e28;
+  --accent-soft: #e9eee0;
+  --danger: #842e20;
+  --danger-soft: #f7e5df;
+  --display-font: "DM Serif Text", Georgia, "Times New Roman", serif;
+  --body-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  color: #222;
-  background: #f5f5f5;
+  font-family: var(--body-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display-font);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+}
+
+h1 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+}
+
+h2 {
+  font-size: clamp(1.35rem, 2.4vw, 1.65rem);
+}
+
+h3 {
+  font-size: 1.2rem;
 }
 
 main {
-  max-width: 600px;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 20px;
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 32px) 64px;
 }
+
+/* Cabeçalho comum a todas as páginas */
+
+.masthead {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.masthead-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px clamp(16px, 4vw, 32px);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display-font);
+  font-size: 1.4rem;
+  color: var(--accent-strong);
+}
+
+.wordmark img {
+  width: 26px;
+  height: auto;
+}
+
+.masthead-date {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .masthead-date {
+    display: none;
+  }
+}
+
+.masthead-date::first-letter {
+  text-transform: uppercase;
+}
+
+/* Formulários */
 
 form,
 fieldset,
 label {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+}
+
+label {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+label small {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 fieldset {
   gap: 16px;
   min-width: 0;
   margin: 0;
-  padding: 16px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-family: var(--display-font);
+  font-size: 1.25rem;
 }
 
 input,
 select,
+textarea,
 button {
   width: 100%;
   min-height: 44px;
-  padding: 10px;
+  padding: 9px 12px;
+  border: 1px solid #cfc9b9;
+  border-radius: 6px;
   font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--surface);
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: #9a9f93;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+input[type="file"] {
+  padding: 8px;
+  background: var(--paper);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+
+/* Botões */
+
 button {
+  width: auto;
+  padding-inline: 16px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Títulos que recebem foco por código (ex.: ao abrir um painel) */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 button:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-[role="alert"] {
-  color: #a40000;
+.button-primary {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
 }
+
+.button-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+/* Mensagens */
+
+[role="alert"] {
+  color: var(--danger);
+}
+
+[role="status"]:not(:empty) {
+  color: var(--accent);
+}
+
+/* Blocos partilhados */
 
 .profile-summary,
 .delete-confirmation {
   margin-block: 16px;
-  padding: 16px;
-  border: 1px solid #ccc;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   overflow-wrap: anywhere;
 }
 
 .profile-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
-
-.profile-actions button {
-  flex: 1 1 180px;
-}
-
-.pantry-items {
-  display: grid;
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-}
-
-.pantry-items li {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background: white;
-  overflow-wrap: anywhere;
-}
-
-button:focus-visible {
-  outline: 3px solid #2458a6;
-  outline-offset: 2px;
-}
-
-.dashboard-header {
-  display: grid;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-}
-
-.dashboard-header h1 {
-  margin: 0;
-}
-
-.dashboard-profile {
-  min-width: 0;
-}
-
-.dashboard-profile select {
-  min-width: 0;
-  max-width: 100%;
-  text-overflow: ellipsis;
-}
-
-.dashboard-profile p {
-  margin: 8px 0 0;
-}
-
-@media (min-width: 520px) {
-  .dashboard-header {
-    grid-template-columns: 1fr minmax(0, 260px);
-    align-items: center;
-  }
-
-} /* Foi Dificil encontrar este '}' */
 
 .pwa-notification {
   position: fixed;
@@ -132,17 +267,24 @@ button:focus-visible {
   right: 20px;
   bottom: 20px;
   max-width: 350px;
-  padding: 16px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
-  background: white;
-  color: #222;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgba(31, 42, 29, 0.12);
 }
 
 .pwa-notification p {
   margin-top: 0;
 }
+
 .pwa-notification button {
   margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
