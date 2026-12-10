@@ -1,4 +1,5 @@
 import { db, type PantryItem, type Recipe, type ShoppingListItem } from "../db/db.ts";
+import { pantryUnits } from "../utils/pantryForm.ts";
 import {
   calculateMissingIngredients,
   normalizeIngredientName,
@@ -40,11 +41,6 @@ export async function addManualShoppingListItem(item: ShoppingItemDraft): Promis
 
     await db.shoppingList.add({ name, quantity: item.quantity, unit, checked: false });
   });
-}
-
-interface TransferOptions {
-  category: string;
-  expirationDate: string;
 }
 
 function groupMissingIngredients(ingredients: MissingIngredient[]): ShoppingItemDraft[] {
@@ -118,70 +114,78 @@ export async function updateShoppingListItemStatus(id: number, checked: boolean)
   }
 }
 
-function findCompatiblePantryItem(
-  pantryItems: PantryItem[],
-  shoppingItem: ShoppingListItem
-): PantryItem | undefined {
-  const shoppingQuantity = toBaseQuantity(shoppingItem.quantity, shoppingItem.unit);
+type PantryDraft = Omit<PantryItem, "id">;
 
-  return pantryItems.find((pantryItem) => {
-    if (normalizeIngredientName(pantryItem.name) !== normalizeIngredientName(shoppingItem.name)) {
-      return false;
-    }
+export type ShoppingListTransfer = Omit<PantryDraft, "name"> & { id: number };
 
-    const pantryQuantity = toBaseQuantity(pantryItem.quantity, pantryItem.unit);
-    if (shoppingQuantity && pantryQuantity) {
-      return shoppingQuantity.unit === pantryQuantity.unit;
-    }
-
-    return pantryItem.unit.toLowerCase() === shoppingItem.unit.toLowerCase();
-  });
+function findCompatiblePantryItem(pantryItems: PantryItem[], product: PantryDraft): PantryItem | undefined {
+  const productName = normalizeIngredientName(product.name);
+  const productUnit = toBaseQuantity(1, product.unit)?.unit ?? product.unit;
+  return pantryItems.find((item) =>
+    item.category === product.category &&
+    item.expirationDate === product.expirationDate &&
+    normalizeIngredientName(item.name) === productName &&
+    (toBaseQuantity(1, item.unit)?.unit ?? item.unit) === productUnit
+  );
 }
 
-function addToPantryQuantity(pantryItem: PantryItem, shoppingItem: ShoppingListItem): number {
-  const pantryQuantity = toBaseQuantity(pantryItem.quantity, pantryItem.unit);
-  const shoppingQuantity = toBaseQuantity(shoppingItem.quantity, shoppingItem.unit);
+function parseTransfer(product: ShoppingListItem | undefined, transfer: ShoppingListTransfer): PantryDraft {
+  if (!product) {
+    throw new Error("Um dos produtos já não existe na lista de compras.");
+  }
+  const { name } = product;
+  if (!product.checked) {
+    throw new Error(`Marca “${name}” como comprado antes de o transferir.`);
+  }
+  const { quantity, unit, expirationDate } = transfer;
+  const category = transfer.category.trim();
+  if (!category || !pantryUnits.includes(unit)) {
+    throw new Error(`Seleciona uma categoria e uma unidade para “${name}”.`);
+  }
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new Error(`A quantidade de “${name}” tem de ser superior a zero.`);
+  }
+  const date = new Date(`${expirationDate}T00:00:00Z`);
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(expirationDate) ||
+      Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== expirationDate) {
+    throw new Error(`Indica uma validade válida para “${name}”.`);
+  }
+  return { name, category, quantity, unit, expirationDate };
+}
 
-  if (pantryQuantity && shoppingQuantity) {
-    const pantryUnitFactor = toBaseQuantity(1, pantryItem.unit);
-    if (pantryUnitFactor) {
-      return Number((pantryItem.quantity + shoppingQuantity.quantity / pantryUnitFactor.quantity).toFixed(6));
-    }
+export async function transferShoppingListItemsToPantry(transfers: readonly ShoppingListTransfer[]): Promise<void> {
+  const ids = transfers.map(({ id }) => id);
+  if (ids.length === 0) {
+    throw new Error("Marca pelo menos um produto como comprado.");
+  }
+  if (new Set(ids).size !== ids.length) {
+    throw new Error("Cada produto só pode ser transferido uma vez.");
   }
 
-  return Number((pantryItem.quantity + shoppingItem.quantity).toFixed(6));
-}
-
-export async function transferShoppingListItemToPantry(
-  id: number,
-  options: TransferOptions
-): Promise<void> {
   await db.transaction("rw", db.shoppingList, db.pantry, async () => {
-    const shoppingItem = await db.shoppingList.get(id);
-    if (!shoppingItem) {
-      throw new Error("Este item já não existe na lista de compras.");
-    }
-    if (!shoppingItem.checked) {
-      throw new Error("Marca o item como comprado antes de o transferir.");
-    }
-
+    const purchased = await db.shoppingList.bulkGet(ids);
+    const products = transfers.map((transfer, index) => parseTransfer(purchased[index], transfer));
     const pantryItems = await db.pantry.toArray();
-    const existingPantryItem = findCompatiblePantryItem(pantryItems, shoppingItem);
 
-    if (existingPantryItem) {
-      await db.pantry.update(existingPantryItem.id, {
-        quantity: addToPantryQuantity(existingPantryItem, shoppingItem),
-      });
-    } else {
-      await db.pantry.add({
-        name: shoppingItem.name,
-        quantity: shoppingItem.quantity,
-        unit: shoppingItem.unit,
-        category: options.category,
-        expirationDate: options.expirationDate,
-      });
+    for (const product of products) {
+      const existing = findCompatiblePantryItem(pantryItems, product);
+      if (!existing) {
+        const id = await db.pantry.add(product);
+        pantryItems.push({ ...product, id });
+        continue;
+      }
+
+      const productFactor = toBaseQuantity(1, product.unit)?.quantity ?? 1;
+      const pantryFactor = toBaseQuantity(1, existing.unit)?.quantity ?? 1;
+      const total = existing.quantity + product.quantity * (productFactor / pantryFactor);
+      const quantity = Number(total.toPrecision(15));
+      if (!Number.isFinite(quantity)) {
+        throw new Error(`A quantidade de “${product.name}” é demasiado alta.`);
+      }
+      await db.pantry.update(existing.id, { quantity });
+      existing.quantity = quantity;
     }
 
-    await db.shoppingList.delete(id);
+    await db.shoppingList.bulkDelete(ids);
   });
 }

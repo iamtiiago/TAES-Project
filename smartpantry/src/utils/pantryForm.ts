@@ -1,6 +1,7 @@
 import type { PantryItem } from "../db/db.ts";
 
 export const CUSTOM_CATEGORY = "__custom__";
+export const pantryCategories = ["Despensa", "Frigorífico", "Congelador"];
 export const pantryUnits = ["un", "g", "kg", "ml", "L"];
 
 type PantryFormResult = { food: Omit<PantryItem, "id"> } | { error: string };
