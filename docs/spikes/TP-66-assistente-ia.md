@@ -1,18 +1,16 @@
 # TP-66 — Investigação: assistente de IA para receitas com sobras
 
-Data: 18 de novembro de 2026
+Investigação de 18 de novembro de 2026. A decisão foi atualizada a 9 de dezembro de 2026.
 
 # Decisão
 
-Usar a Gemini Developer API para gerar sugestões de receita na US12. Permite pedir uma resposta em JSON e tem escalão gratuito para desenvolvimento. A OpenAI API fica de fora nesta primeira versão porque exige créditos.
+Usar a API da Groq para gerar sugestões de receita na US12. O plano gratuito inclui modelos que devolvem JSON de acordo com um esquema. [Limites da Groq](https://console.groq.com/docs/rate-limits) · [Structured Outputs](https://console.groq.com/docs/structured-outputs)
 
-O modelo fica definido no servidor. Na implementação deve ser escolhido um modelo Flash disponível no projeto Google da equipa. O `gemini-1.5-flash` não deve ficar fixo, porque já não é uma referência atual.
+O servidor usa `openai/gpt-oss-20b` por omissão. A equipa pode configurar outro modelo compatível em `GROQ_MODEL`.
 
 # Pedido à API
 
-Endpoint:
-
-`POST https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent`
+O servidor envia `POST https://api.groq.com/openai/v1/chat/completions` com o modelo, as mensagens e o esquema JSON.
 
 Os dados já existem no projeto:
 
@@ -33,24 +31,24 @@ Exemplo do conteúdo enviado pela aplicação ao serviço:
 }
 ```
 
-A resposta esperada da API tem de incluir:
+A Groq devolve o JSON em `choices[0].message.content`. Quando há uma sugestão, o JSON tem a seguinte estrutura.
 
 ```json
 {
-  "title": "string",
-  "servings": 2,
-  "estimatedMinutes": 25,
-  "ingredients": [{ "name": "string", "quantity": "string" }],
-  "steps": ["string"]
+  "recipe": {
+    "title": "Tomate assado",
+    "servings": 2,
+    "estimatedMinutes": 25,
+    "ingredients": [{ "name": "tomate", "quantity": "4 un" }],
+    "steps": ["Corta o tomate e assa-o durante 20 minutos."]
+  }
 }
 ```
 
-Uma resposta sem título, ingredientes ou passos é rejeitada antes de chegar à interface ou de ser guardada.
+Quando a Groq não encontra uma sugestão, devolve `{"recipe":null}`. O servidor rejeita receitas sem título, ingredientes ou passos antes de as enviar para a interface.
 
-# Alteração necessária no projeto
+# Integração no projeto
 
-O projeto é React/Vite e não tem backend. A chave da Gemini não pode ficar no React nem numa variável `VITE_*`, porque seria visível no browser.
-
-Antes da TP-71 tem de existir uma função de servidor, por exemplo `/api/recipe-suggestion`. A interface envia os ingredientes e o perfil para essa função; a função chama a Gemini e devolve a receita. A chave fica no ambiente do servidor como `GEMINI_API_KEY`. Também falta adicionar `.env` ao `.gitignore`.
+A interface envia os ingredientes e as preferências do perfil para `/api/recipe-suggestion`. O servidor chama a Groq, valida a resposta e devolve a receita. A chave fica no ambiente do servidor como `GROQ_API_KEY`. O Git ignora o ficheiro `.env`.
 
 As alergias e exclusões seguem no pedido como restrições. A receita não é uma garantia de segurança alimentar, por isso o utilizador tem de confirmar os ingredientes antes de cozinhar.

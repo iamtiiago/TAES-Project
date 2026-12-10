@@ -2,20 +2,20 @@
 
 ## Sous-Chef (US12)
 
-Na pasta `smartpantry`, copia `.env.example` para `.env` e preenche `GEMINI_API_KEY` com a chave da Gemini Developer API. O servidor usa `gemini-3.5-flash-lite` por omissão. Podes indicar outro modelo Flash disponível no projeto Google da equipa em `GEMINI_MODEL`. [Modelos Gemini](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+Na pasta `smartpantry`, cria o ficheiro `.env` a partir de `.env.example` se ainda não o tiveres. Define `GROQ_API_KEY` com uma chave da tua conta GroqCloud. O servidor usa `openai/gpt-oss-20b` por omissão. Se precisares de o alterar, define `GROQ_MODEL` com um modelo que suporte Structured Outputs em modo estrito. [Criar chave](https://console.groq.com/keys) · [Modelos compatíveis](https://console.groq.com/docs/structured-outputs#supported-models)
 
-Se a Gemini indicar que o projeto não tem acesso ao escalão gratuito, usa uma chave de um projeto elegível. Para continuar com o mesmo projeto, é preciso ativar a faturação no Google AI Studio. [Acesso ao escalão gratuito](https://aistudio.google.com/docs/troubleshooting#free-tier-unavailable)
+Podes usar o plano gratuito da Groq dentro dos limites da tua conta. Se atingires um limite, o Sous-Chef pede-te para tentares novamente mais tarde. [Limites do plano gratuito](https://console.groq.com/docs/rate-limits)
 
 Executa `npm install` e `npm run dev`. Com um perfil ativo e alimentos dentro da validade na despensa, abre **Receitas → Sous-Chef** e seleciona **Sugerir receita com sobras**. As sugestões que guardares ficam disponíveis no livro de receitas e na exportação JSON.
 
-`POST /api/recipe-suggestion` é executado no servidor com `npm run dev` ou `npm run preview` após `npm run build`. A chave é lida no servidor e deve ser configurada como `GEMINI_API_KEY`. Para correr a aplicação num alojamento estático, disponibiliza também a rota através de uma função de servidor no mesmo domínio.
+`POST /api/recipe-suggestion` é executado no servidor com `npm run dev` ou `npm run preview` após `npm run build`. A chave `GROQ_API_KEY` é lida pelo servidor. Para correr a aplicação num alojamento estático, disponibiliza também a rota através de uma função de servidor no mesmo domínio.
 
 ## Testes de perfil inicial, despensa e Sous-Chef
 
 Na pasta `smartpantry`, corre `npm test` para executar os testes unitários e de integração. Para executar os cenários BDD no Katalon Studio, abre o projeto `katalon/TAES Project` e seleciona o caso de teste correspondente.
 
 - **US01 - Configurar o perfil inicial**, **US05 - Adicionar alimentos manualmente** e **US07 - Atualizar e remover alimentos** usam `npm run dev` na porta 5173.
-- **US12 - Sous-Chef** usa `npm run test:katalon` na porta 5174. Esse servidor usa respostas simuladas da Gemini e dispensa uma chave real.
+- **US12 - Sous-Chef** usa `npm run test:katalon` na porta 5174. Esse servidor usa respostas simuladas da Groq e dispensa uma chave real.
 - **US22 - Confirmar consumos e atualizar stock** usa `npm run dev` na porta 5173. Executa o caso no Katalon com o Chrome.
 - **US23 - Registar a preparacao e guardar a receita** usa o mesmo servidor e pode ser executado com o Chrome no Katalon.
 
