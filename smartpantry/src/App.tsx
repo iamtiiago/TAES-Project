@@ -1,4 +1,3 @@
-
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Pantry from "./Pantry";
@@ -278,7 +277,34 @@ export default function App() {
   const importInputId = profiles.length === 0
     ? "import-application-data-initial"
     : "import-application-data";
-  const importDisabled = saving || deleting !== null || transferringData;
+  const dataTransferDisabled = saving || deleting !== null || transferringData;
+  const exportControls = (
+    <>
+      <label htmlFor="export-type">
+        Tipo de exportação
+        <select
+          id="export-type"
+          value={exportType}
+          onChange={(event) =>
+            setExportType(event.currentTarget.value === "csv" ? "csv" : "json")
+          }
+          disabled={dataTransferDisabled}
+        >
+          <option value="json">Backup completo (JSON)</option>
+          <option value="csv">Stock da despensa (CSV)</option>
+        </select>
+      </label>
+      <button
+        id="export-application-data"
+        type="button"
+        disabled={dataTransferDisabled}
+        onClick={() => void handleExport()}
+      >
+        {transferringData ? "A processar..." : "Exportar dados"}
+      </button>
+    </>
+  );
+
   const importControls = (
     <>
       <label htmlFor={`${importInputId}-mode`}>
@@ -286,7 +312,7 @@ export default function App() {
         <select
           id={`${importInputId}-mode`}
           value={importMode}
-          disabled={importDisabled}
+          disabled={dataTransferDisabled}
           onChange={(event) => setImportMode(event.currentTarget.value === "merge" ? "merge" : "replace")}
         >
           <option value="replace">Substituir todos os dados</option>
@@ -299,7 +325,7 @@ export default function App() {
           id={importInputId}
           type="file"
           accept=".json,.csv,application/json,text/csv"
-          disabled={importDisabled}
+          disabled={dataTransferDisabled}
           onChange={(event) => void handleImport(event)}
         />
       </label>
@@ -333,15 +359,17 @@ export default function App() {
             aria-labelledby="initial-import-title"
           >
             <h3 id="initial-import-title">
-              Já tens uma cópia de segurança?
+              Cópia de segurança
             </h3>
 
             <p>
-              Importa um backup JSON completo ou um ficheiro CSV com o stock
-              da despensa.
+              Exporta ou importa uma cópia em JSON ou o stock da despensa em CSV.
             </p>
 
-            {importControls}
+            <div className="profile-actions">
+              {exportControls}
+              {importControls}
+            </div>
           </section>
         )}
 
@@ -561,35 +589,7 @@ export default function App() {
         </p>
 
         <div className="profile-actions">
-          <label htmlFor="export-type">
-            Tipo de exportação
-
-            <select
-              id="export-type"
-              value={exportType}
-              onChange={(event) =>
-                setExportType(event.target.value as "json" | "csv")
-              }
-              disabled={transferringData}
-            >
-              <option value="json">Backup completo (JSON)</option>
-              <option value="csv">Stock da despensa (CSV)</option>
-            </select>
-          </label>
-
-          <button
-            id="export-application-data"
-            type="button"
-            disabled={
-              saving || deleting !== null || transferringData
-            }
-            onClick={() => void handleExport()}
-          >
-            {transferringData
-              ? "A processar..."
-              : "Exportar dados"}
-          </button>
-
+          {exportControls}
           {importControls}
         </div>
 

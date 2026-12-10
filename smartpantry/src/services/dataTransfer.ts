@@ -136,10 +136,7 @@ function isRecipeCollection(value: unknown): value is RecipeCollection {
     typeof value.id === "string" && value.id.length > 0 &&
     typeof value.name === "string" && value.name.trim().length > 0 &&
     Array.isArray(value.recipeIds) &&
-    value.recipeIds.every(
-      (id) => typeof id === "number" &&
-        Number.isInteger(id) && id > 0
-    );
+    value.recipeIds.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
 }
 
 // --------------------------------------------------
@@ -236,39 +233,27 @@ function parseBackup(text: string): SmartPantryBackup {
 // JSON EXPORT
 // --------------------------------------------------
 
-export async function exportApplicationData(): Promise<SmartPantryBackup> {
-  const [
-    profiles,
-    pantry,
-    recipes,
-    recipeBook,
-    shoppingList,
-    collections,
-    activeProfileId,
-  ] = await Promise.all([
-    db.profiles.toArray(),
-    db.pantry.toArray(),
-    db.recipes.toArray(),
-    db.recipeBook.toArray(),
-    db.shoppingList.toArray(),
-    db.collections.toArray(),
-    getActiveProfileId(),
-  ]);
+const backupTables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.collections, db.shoppingList];
 
-  return {
-    format: "smartpantry-backup",
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    data: {
-      profiles,
-      pantry,
-      recipes,
-      recipeBook,
-      shoppingList,
-      collections,
-      activeProfileId: activeProfileId ?? null,
-    },
-  };
+export async function exportApplicationData(): Promise<SmartPantryBackup> {
+  return db.transaction("r", backupTables, async () => {
+    const [profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId] = await Promise.all([
+      db.profiles.toArray(),
+      db.pantry.toArray(),
+      db.recipes.toArray(),
+      db.recipeBook.toArray(),
+      db.collections.toArray(),
+      db.shoppingList.toArray(),
+      getActiveProfileId(),
+    ]);
+
+    return {
+      format: "smartpantry-backup",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      data: { profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId: activeProfileId ?? null },
+    };
+  });
 }
 
 // --------------------------------------------------
