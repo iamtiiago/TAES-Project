@@ -1,19 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type ShoppingListItem } from "./db/db";
 import {
   addManualShoppingListItem,
-  transferShoppingListItemToPantry,
+  transferShoppingListItemsToPantry,
   updateShoppingListItemStatus,
 } from "./services/shoppingListService";
+import { pantryCategories, pantryUnits as units } from "./utils/pantryForm";
 import "./ShoppingList.css";
 
 interface Props {
   onBack: () => void;
 }
-
-const categories = ["Despensa", "Frigorífico", "Congelador"];
-const units = ["un", "g", "kg", "ml", "L"];
 
 function formatQuantity(quantity: number): string {
   return Number(quantity.toFixed(2)).toLocaleString("pt-PT");
@@ -21,14 +19,24 @@ function formatQuantity(quantity: number): string {
 
 export default function ShoppingList({ onBack }: Props) {
   const items = useLiveQuery(() => db.shoppingList.orderBy("name").toArray());
+  const savedCategories = useLiveQuery(() => db.pantry.orderBy("category").uniqueKeys(), [], []);
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
-  const [itemToTransfer, setItemToTransfer] = useState<ShoppingListItem | null>(null);
-  const [transferCategory, setTransferCategory] = useState(categories[0]);
-  const [transferExpirationDate, setTransferExpirationDate] = useState("");
+  const [transferItems, setTransferItems] = useState<ShoppingListItem[]>([]);
   const [transferring, setTransferring] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const transferHeading = useRef<HTMLHeadingElement>(null);
+  const transferOpen = transferItems.length > 0;
+  const singleTransfer = transferItems.length === 1;
+  const categories = [...new Set([
+    ...pantryCategories,
+    ...savedCategories.map((category) => typeof category === "string" ? category.trim() : "").filter(Boolean),
+  ])];
+
+  useEffect(() => {
+    if (transferOpen) transferHeading.current?.focus();
+  }, [transferOpen]);
 
   async function handleCheckedChange(id: number, checked: boolean) {
     if (updatingItemId !== null) return;
@@ -71,36 +79,41 @@ export default function ShoppingList({ onBack }: Props) {
     }
   }
 
-  function startTransfer(item: ShoppingListItem) {
-    setItemToTransfer(item);
-    setTransferCategory(categories[0]);
-    setTransferExpirationDate("");
+  function startTransfer(selectedItems: ShoppingListItem[]) {
+    setTransferItems(selectedItems);
     setError("");
     setMessage("");
   }
 
+  function cancelTransfer() {
+    setTransferItems([]);
+    setError("");
+  }
+
   async function handleTransfer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!itemToTransfer || transferring) return;
-
-    if (!transferExpirationDate) {
-      setError("Indica a validade do alimento antes de o transferir.");
-      return;
-    }
+    if (!transferOpen || transferring) return;
+    const data = new FormData(event.currentTarget);
+    const drafts = transferItems.map(({ id }) => ({
+      id,
+      category: String(data.get(`category-${id}`) ?? ""),
+      quantity: Number(data.get(`quantity-${id}`)),
+      unit: String(data.get(`unit-${id}`) ?? ""),
+      expirationDate: String(data.get(`expirationDate-${id}`) ?? ""),
+    }));
 
     setTransferring(true);
     setError("");
     setMessage("");
 
     try {
-      await transferShoppingListItemToPantry(itemToTransfer.id, {
-        category: transferCategory,
-        expirationDate: transferExpirationDate,
-      });
-      setMessage(`${itemToTransfer.name} foi transferido para a despensa.`);
-      setItemToTransfer(null);
+      await transferShoppingListItemsToPantry(drafts);
+      setMessage(singleTransfer
+        ? `${transferItems[0].name} foi transferido para a despensa.`
+        : `${drafts.length} produtos foram transferidos para a despensa.`);
+      setTransferItems([]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível transferir o item.");
+      setError(cause instanceof Error ? cause.message : "Não foi possível transferir os produtos.");
     } finally {
       setTransferring(false);
     }
@@ -116,10 +129,10 @@ export default function ShoppingList({ onBack }: Props) {
           <h1>Lista de compras</h1>
           <p>{pendingItems.length} {pendingItems.length === 1 ? "item por comprar" : "itens por comprar"}</p>
         </div>
-        <button type="button" onClick={onBack}>Voltar</button>
+        <button type="button" onClick={onBack} disabled={transferring}>Voltar</button>
       </header>
 
-      {error && <p className="shopping-list-error" role="alert">{error}</p>}
+      {error && !transferOpen && <p className="shopping-list-error" role="alert">{error}</p>}
       {message && <p className="shopping-list-success" role="status">{message}</p>}
       {items === undefined && <p>A carregar lista de compras...</p>}
 
@@ -134,7 +147,7 @@ export default function ShoppingList({ onBack }: Props) {
       <section className="shopping-list-section" aria-labelledby="manual-item-title">
         <h2 id="manual-item-title">Adicionar produto</h2>
         <form className="shopping-list-form" onSubmit={(event) => void handleManualItem(event)}>
-          <fieldset disabled={adding}>
+          <fieldset disabled={adding || transferOpen}>
             <label htmlFor="shopping-item-name">
               Produto
               <input id="shopping-item-name" name="name" required placeholder="Ex.: Leite" />
@@ -146,7 +159,7 @@ export default function ShoppingList({ onBack }: Props) {
             <label htmlFor="shopping-item-unit">
               Unidade
               <select id="shopping-item-unit" name="unit" defaultValue="un">
-                {units.map((unit) => <option key={unit}>{unit}</option>)}
+                {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
               </select>
             </label>
             <button type="submit">{adding ? "A adicionar..." : "Adicionar à lista"}</button>
@@ -164,7 +177,7 @@ export default function ShoppingList({ onBack }: Props) {
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    disabled={updatingItemId !== null}
+                    disabled={updatingItemId !== null || transferOpen}
                     onChange={(event) => void handleCheckedChange(item.id, event.target.checked)}
                   />
                   <span>{item.name}</span>
@@ -173,51 +186,6 @@ export default function ShoppingList({ onBack }: Props) {
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {itemToTransfer && (
-        <section className="shopping-list-section" aria-labelledby="transfer-title">
-          <h2 id="transfer-title">Transferir {itemToTransfer.name}</h2>
-          <p>{formatQuantity(itemToTransfer.quantity)} {itemToTransfer.unit} será adicionado à despensa.</p>
-          <form onSubmit={(event) => void handleTransfer(event)}>
-            <label htmlFor="transfer-category">
-              Categoria
-              <select
-                id="transfer-category"
-                value={transferCategory}
-                disabled={transferring}
-                onChange={(event) => setTransferCategory(event.target.value)}
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-            </label>
-            <label htmlFor="transfer-expiration-date">
-              Validade
-              <input
-                id="transfer-expiration-date"
-                type="date"
-                value={transferExpirationDate}
-                disabled={transferring}
-                onChange={(event) => setTransferExpirationDate(event.target.value)}
-                required
-              />
-            </label>
-            <div className="shopping-list-transfer-actions">
-              <button type="submit" disabled={transferring}>
-                {transferring ? "A transferir..." : "Confirmar transferência"}
-              </button>
-              <button
-                type="button"
-                disabled={transferring}
-                onClick={() => setItemToTransfer(null)}
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
         </section>
       )}
 
@@ -231,7 +199,7 @@ export default function ShoppingList({ onBack }: Props) {
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    disabled={updatingItemId !== null}
+                    disabled={updatingItemId !== null || transferOpen}
                     onChange={(event) => void handleCheckedChange(item.id, event.target.checked)}
                   />
                   <span>{item.name}</span>
@@ -239,14 +207,77 @@ export default function ShoppingList({ onBack }: Props) {
                 <span>{formatQuantity(item.quantity)} {item.unit}</span>
                 <button
                   type="button"
-                  disabled={updatingItemId !== null || transferring}
-                  onClick={() => startTransfer(item)}
+                  disabled={updatingItemId !== null || adding || transferOpen}
+                  onClick={() => startTransfer([item])}
                 >
                   Transferir para a despensa
                 </button>
               </li>
             ))}
           </ul>
+          <button
+            type="button"
+            className="shopping-list-bulk-transfer"
+            disabled={updatingItemId !== null || adding || transferOpen}
+            onClick={() => startTransfer(boughtItems)}
+          >
+            Transferir todos os comprados ({boughtItems.length})
+          </button>
+        </section>
+      )}
+
+      {transferOpen && (
+        <section className="shopping-list-section" aria-labelledby="transfer-title">
+          <h2 id="transfer-title" ref={transferHeading} tabIndex={-1}>
+            {singleTransfer ? `Transferir ${transferItems[0].name}` : "Transferir produtos comprados"}
+          </h2>
+          <form onSubmit={(event) => void handleTransfer(event)}>
+            {transferItems.map((item) => (
+              <fieldset key={item.id} className="shopping-list-transfer-product" disabled={transferring}>
+                <legend>{item.name}</legend>
+                <label>
+                  Categoria
+                  <select
+                    id={singleTransfer ? "transfer-category" : `transfer-category-${item.id}`}
+                    name={`category-${item.id}`}
+                    defaultValue={pantryCategories[0]}
+                  >
+                    {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Quantidade
+                  <input name={`quantity-${item.id}`} type="number" min="0" step="any"
+                    defaultValue={item.quantity} required />
+                </label>
+                <label>
+                  Unidade
+                  <select
+                    name={`unit-${item.id}`}
+                    defaultValue={units.find((unit) => unit.toLowerCase() === item.unit.toLowerCase()) ?? ""}
+                    required
+                  >
+                    <option value="" disabled>Selecionar unidade</option>
+                    {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Validade
+                  <input
+                    id={singleTransfer ? "transfer-expiration-date" : `transfer-expiration-date-${item.id}`}
+                    name={`expirationDate-${item.id}`} type="date" required
+                  />
+                </label>
+              </fieldset>
+            ))}
+            {error && <p className="shopping-list-error" role="alert">{error}</p>}
+            <div className="shopping-list-transfer-actions">
+              <button type="submit" disabled={transferring}>
+                {transferring ? "A transferir..." : "Confirmar transferência"}
+              </button>
+              <button type="button" disabled={transferring} onClick={cancelTransfer}>Cancelar</button>
+            </div>
+          </form>
         </section>
       )}
     </main>

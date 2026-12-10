@@ -12,6 +12,7 @@ import BarcodeScanner from "./BarcodeScanner";
 import { db, type PantryItem } from "./db/db";
 import {
   CUSTOM_CATEGORY,
+  pantryCategories,
   pantryUnits as units,
   parsePantryForm,
 } from "./utils/pantryForm";
@@ -20,8 +21,6 @@ import {
   type ScannedProduct,
 } from "./services/productLookup";
 import "./Pantry.css";
-
-const categories = ["Despensa", "Frigorífico", "Congelador"];
 
 const emptyFood = {
   name: "",
@@ -139,13 +138,13 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
   }, [deleting]);
 
   const availableCategories = useMemo(() => {
-    const pantryCategories =
+    const savedCategories =
       items?.map((item) => item.category.trim()).filter(Boolean) ?? [];
 
     return [
       ...new Set([
-        ...categories,
         ...pantryCategories,
+        ...savedCategories,
         ...(scannedProduct?.category ? [scannedProduct.category] : []),
       ]),
     ];
