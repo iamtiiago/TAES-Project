@@ -1,5 +1,5 @@
 
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Pantry from "./Pantry";
 import Recipes from "./Recipes";
@@ -14,7 +14,10 @@ import {
 } from "./db/db";
 import {
   exportApplicationData,
+  exportPantryCSV,
   importApplicationData,
+  importPantryCSV,
+  mergeApplicationData,
 } from "./services/dataTransfer";
 import { parseProfileForm } from "./utils/profileForm";
 
@@ -30,6 +33,8 @@ export default function App() {
     activeProfile: await getActiveProfile(),
   }));
 
+  const [exportType, setExportType] = useState<"json" | "csv">("json");
+  const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
   const [saving, setSaving] = useState(false);
   const [showRecipes, setShowRecipes] = useState(false);
   const [showShoppingList, setShowShoppingList] = useState(false);
@@ -41,9 +46,7 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function handleSave(
-    profileData: Omit<HouseholdProfile, "id">
-  ) {
+  async function handleSave(profileData: Omit<HouseholdProfile, "id">) {
     if (saving) return;
 
     setSaving(true);
@@ -64,10 +67,7 @@ export default function App() {
       } else {
         const id = crypto.randomUUID();
 
-        await db.profiles.add({
-          id,
-          ...profileData,
-        });
+        await db.profiles.add({ id, ...profileData });
 
         if (!result?.profiles.length) {
           await activateProfile(id);
@@ -77,9 +77,7 @@ export default function App() {
         setMessage("Perfil criado com sucesso.");
       }
     } catch {
-      setError(
-        "Não foi possível guardar o perfil. Tenta novamente."
-      );
+      setError("Não foi possível guardar o perfil. Tenta novamente.");
     } finally {
       setSaving(false);
     }
@@ -94,7 +92,6 @@ export default function App() {
 
     try {
       await deleteInactiveProfile(deleting.id);
-
       setDeleting(null);
       setMessage("Perfil eliminado com sucesso.");
     } catch (cause) {
@@ -119,9 +116,7 @@ export default function App() {
       await activateProfile(id);
       setMessage("Perfil ativo atualizado.");
     } catch {
-      setError(
-        "Não foi possível ativar o perfil. Tenta novamente."
-      );
+      setError("Não foi possível ativar o perfil. Tenta novamente.");
     } finally {
       setSaving(false);
     }
@@ -135,6 +130,9 @@ export default function App() {
     setMessage("");
   }
 
+  // --------------------------------------------------
+  // EXPORT
+  // --------------------------------------------------
 
   async function handleExport() {
     if (transferringData) return;
@@ -144,27 +142,41 @@ export default function App() {
     setMessage("");
 
     try {
-      const backup = await exportApplicationData();
+      const date = new Date().toISOString().slice(0, 10);
 
-      const file = new Blob(
-        [JSON.stringify(backup, null, 2)],
-        { type: "application/json" }
-      );
+      let content: Blob;
+      let filename: string;
 
-      const url = URL.createObjectURL(file);
+      if (exportType === "json") {
+        const backup = await exportApplicationData();
+
+        content = new Blob(
+          [JSON.stringify(backup, null, 2)],
+          { type: "application/json" }
+        );
+
+        filename = `smartpantry-${date}.json`;
+      } else {
+        const csv = await exportPantryCSV();
+
+        content = new Blob(
+          ["\uFEFF" + csv],
+          { type: "text/csv;charset=utf-8;" }
+        );
+
+        filename = `smartpantry-stock-${date}.csv`;
+      }
+
+      const url = URL.createObjectURL(content);
       const link = document.createElement("a");
 
       link.href = url;
-      link.download =
-        `smartpantry-${new Date().toISOString().slice(0, 10)}.json`;
-
+      link.download = filename;
       link.click();
 
       URL.revokeObjectURL(url);
 
-      setMessage(
-        "Cópia de segurança exportada com sucesso."
-      );
+      setMessage("Dados exportados com sucesso.");
     } catch {
       setError("Não foi possível exportar os dados.");
     } finally {
@@ -172,10 +184,11 @@ export default function App() {
     }
   }
 
-  // Importar e fundir os dados do ficheiro JSON.
-  async function handleImport(
-    event: ChangeEvent<HTMLInputElement>
-  ) {
+  // --------------------------------------------------
+  // IMPORT
+  // --------------------------------------------------
+
+  async function handleImport(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
 
@@ -186,25 +199,44 @@ export default function App() {
     setError("");
     setMessage("");
 
-    const confirmed = window.confirm(
-      "Os dados do ficheiro serão fundidos com os dados atuais. " +
-      "Registos novos serão adicionados; quando existir o mesmo " +
-      "identificador, será mantida a versão local. Queres continuar?"
-    );
+    const filename = file.name.toLowerCase();
 
-    if (!confirmed) return;
+    const isJSON = filename.endsWith(".json");
+    const isCSV = filename.endsWith(".csv");
+
+    if (!isJSON && !isCSV) {
+      setError("Formato não suportado. Seleciona um ficheiro JSON ou CSV.");
+      return;
+    }
+
+    const merging = isJSON && importMode === "merge";
+    const confirmationMessage = isCSV
+      ? "A importação CSV vai substituir os produtos atuais da despensa. Queres continuar?"
+      : merging
+        ? "A fusão vai adicionar os registos novos e manter a versão local em caso de conflito de identificadores. Queres continuar?"
+        : "A importação JSON vai substituir todos os dados atuais da aplicação. Queres continuar?";
+
+    if (!window.confirm(confirmationMessage)) {
+      return;
+    }
 
     setTransferringData(true);
 
     try {
-      const result = await importApplicationData(
-        await file.text()
-      );
+      const text = await file.text();
 
-      setMessage(
-        `Fusão concluída: ${result.totalAdded} registo(s) adicionado(s). ` +
-        `${result.totalConflicts} conflito(s) ignorado(s), mantendo os dados locais.`
-      );
+      if (merging) {
+        const { totalAdded, totalConflicts } = await mergeApplicationData(text);
+        setMessage(
+          `Fusão concluída. Registos adicionados (${totalAdded}). Registos locais preservados por conflito de identificador (${totalConflicts}).`
+        );
+      } else if (isJSON) {
+        await importApplicationData(text);
+        setMessage("Cópia de segurança JSON restaurada com sucesso.");
+      } else {
+        await importPantryCSV(text);
+        setMessage("Stock importado do CSV com sucesso.");
+      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -216,14 +248,14 @@ export default function App() {
     }
   }
 
-  function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  // --------------------------------------------------
+  // PROFILE FORM
+  // --------------------------------------------------
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const submission = parseProfileForm(
-      new FormData(event.currentTarget)
-    );
+    const submission = parseProfileForm(new FormData(event.currentTarget));
 
     if ("error" in submission) {
       setError(submission.error);
@@ -243,8 +275,41 @@ export default function App() {
 
   const { profiles, activeProfile } = result;
   const activeProfileId = activeProfile?.id;
+  const importInputId = profiles.length === 0
+    ? "import-application-data-initial"
+    : "import-application-data";
+  const importDisabled = saving || deleting !== null || transferringData;
+  const importControls = (
+    <>
+      <label htmlFor={`${importInputId}-mode`}>
+        Modo de importação JSON
+        <select
+          id={`${importInputId}-mode`}
+          value={importMode}
+          disabled={importDisabled}
+          onChange={(event) => setImportMode(event.currentTarget.value === "merge" ? "merge" : "replace")}
+        >
+          <option value="replace">Substituir todos os dados</option>
+          <option value="merge">Fundir com os dados atuais</option>
+        </select>
+      </label>
+      <label htmlFor={importInputId}>
+        Importar ficheiro (JSON ou CSV)
+        <input
+          id={importInputId}
+          type="file"
+          accept=".json,.csv,application/json,text/csv"
+          disabled={importDisabled}
+          onChange={(event) => void handleImport(event)}
+        />
+      </label>
+    </>
+  );
 
-  // Criar ou editar perfil.
+  // --------------------------------------------------
+  // CREATE / EDIT PROFILE
+  // --------------------------------------------------
+
   if (editing || isCreating || profiles.length === 0) {
     const currentProfile = editing;
 
@@ -260,9 +325,7 @@ export default function App() {
               : "Novo perfil"}
         </h2>
 
-        {message && (
-          <p role="status">{message}</p>
-        )}
+        {message && <p role="status">{message}</p>}
 
         {profiles.length === 0 && (
           <section
@@ -274,21 +337,11 @@ export default function App() {
             </h3>
 
             <p>
-              Importa um ficheiro JSON para fundir os dados
-              com os que já existem neste dispositivo.
+              Importa um backup JSON completo ou um ficheiro CSV com o stock
+              da despensa.
             </p>
 
-            <label htmlFor="import-application-data-initial">
-              Fundir ficheiro JSON
-
-              <input
-                id="import-application-data-initial"
-                type="file"
-                accept="application/json,.json"
-                disabled={saving || transferringData}
-                onChange={(event) => void handleImport(event)}
-              />
-            </label>
+            {importControls}
           </section>
         )}
 
@@ -302,7 +355,6 @@ export default function App() {
 
             <label htmlFor="profile-name">
               Nome do perfil
-
               <input
                 id="profile-name"
                 name="name"
@@ -314,7 +366,6 @@ export default function App() {
 
             <label htmlFor="profile-servings">
               Número habitual de porções
-
               <input
                 id="profile-servings"
                 name="servings"
@@ -328,7 +379,6 @@ export default function App() {
 
             <label htmlFor="profile-diet">
               Regime alimentar
-
               <select
                 id="profile-diet"
                 name="diet"
@@ -342,21 +392,17 @@ export default function App() {
 
             <label htmlFor="profile-allergies">
               Alergias — opcional, separadas por vírgulas
-
               <input
                 id="profile-allergies"
                 name="allergies"
                 type="text"
                 placeholder="Ex.: leite, amendoim"
-                defaultValue={
-                  currentProfile?.allergies.join(", ") ?? ""
-                }
+                defaultValue={currentProfile?.allergies.join(", ") ?? ""}
               />
             </label>
 
             <label htmlFor="profile-exclusions">
               Ingredientes excluídos — opcional, separados por vírgulas
-
               <input
                 id="profile-exclusions"
                 name="excludedIngredients"
@@ -392,16 +438,15 @@ export default function App() {
           </fieldset>
         </form>
 
-        {error && (
-          <p id="profile-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p id="profile-error" role="alert">{error}</p>}
       </main>
     );
   }
 
-  // Página da despensa.
+  // --------------------------------------------------
+  // NAVIGATION
+  // --------------------------------------------------
+
   if (showPantry) {
     return (
       <Pantry
@@ -414,7 +459,6 @@ export default function App() {
     );
   }
 
-  // Página das receitas.
   if (showRecipes) {
     return (
       <Recipes
@@ -427,7 +471,6 @@ export default function App() {
     );
   }
 
-  // Página da lista de compras.
   if (showShoppingList) {
     return (
       <ShoppingList
@@ -436,13 +479,13 @@ export default function App() {
     );
   }
 
-  // Dashboard principal.
+  // --------------------------------------------------
+  // DASHBOARD
+  // --------------------------------------------------
+
   return (
     <main>
-      <header
-        id="dashboard-header"
-        className="dashboard-header"
-      >
+      <header id="dashboard-header" className="dashboard-header">
         <h1>SmartPantry</h1>
 
         <div className="dashboard-profile">
@@ -460,10 +503,7 @@ export default function App() {
               }
             >
               {profiles.map((profile) => (
-                <option
-                  key={profile.id}
-                  value={profile.id}
-                >
+                <option key={profile.id} value={profile.id}>
                   {profile.name}
                 </option>
               ))}
@@ -473,10 +513,7 @@ export default function App() {
           {activeProfile && (
             <p id="active-profile-details">
               {activeProfile.servings}{" "}
-              {activeProfile.servings === 1
-                ? "porção"
-                : "porções"}
-
+              {activeProfile.servings === 1 ? "porção" : "porções"}
               {" · "}
               {dietLabels[activeProfile.diet]}
             </p>
@@ -511,30 +548,40 @@ export default function App() {
         Abrir lista de compras
       </button>
 
-      {/* Importação e exportação de dados */}
+      {/* DATA TRANSFER */}
+
       <section
         className="profile-summary"
         aria-labelledby="data-transfer-title"
       >
-        <h2 id="data-transfer-title">
-          Cópia de segurança
-        </h2>
+        <h2 id="data-transfer-title">Cópia de segurança</h2>
 
         <p>
-          Exporta os perfis, a despensa, as receitas,
-          as coleções e a lista de compras para um ficheiro JSON.
-          Ao importar, os novos registos são adicionados
-          sem substituir os dados locais.
+          Exporta ou importa os dados da aplicação através de JSON ou CSV.
         </p>
 
         <div className="profile-actions">
+          <label htmlFor="export-type">
+            Tipo de exportação
+
+            <select
+              id="export-type"
+              value={exportType}
+              onChange={(event) =>
+                setExportType(event.target.value as "json" | "csv")
+              }
+              disabled={transferringData}
+            >
+              <option value="json">Backup completo (JSON)</option>
+              <option value="csv">Stock da despensa (CSV)</option>
+            </select>
+          </label>
+
           <button
             id="export-application-data"
             type="button"
             disabled={
-              saving ||
-              deleting !== null ||
-              transferringData
+              saving || deleting !== null || transferringData
             }
             onClick={() => void handleExport()}
           >
@@ -543,35 +590,19 @@ export default function App() {
               : "Exportar dados"}
           </button>
 
-          <label htmlFor="import-application-data">
-            Fundir ficheiro JSON
-
-            <input
-              id="import-application-data"
-              type="file"
-              accept="application/json,.json"
-              disabled={
-                saving ||
-                deleting !== null ||
-                transferringData
-              }
-              onChange={(event) => void handleImport(event)}
-            />
-          </label>
+          {importControls}
         </div>
+
+        <p>
+          Escolhe se queres fundir ou substituir os dados ao importar um JSON.
+          Um CSV substitui apenas o stock da despensa.
+        </p>
       </section>
 
       <h2>Definições de perfis</h2>
 
-      {message && (
-        <p role="status">{message}</p>
-      )}
-
-      {error && (
-        <p id="profile-error" role="alert">
-          {error}
-        </p>
-      )}
+      {message && <p role="status">{message}</p>}
+      {error && <p id="profile-error" role="alert">{error}</p>}
 
       {profiles.map((profile) => {
         const isActive = profile.id === activeProfileId;
@@ -586,29 +617,20 @@ export default function App() {
             <h3>{profile.name}</h3>
 
             {isActive && (
-              <p>
-                Perfil ativo — não pode ser eliminado.
-              </p>
+              <p>Perfil ativo — não pode ser eliminado.</p>
             )}
 
             <p>
               Nome:{" "}
-              <strong
-                id={isActive ? "saved-profile-name" : undefined}
-              >
+              <strong id={isActive ? "saved-profile-name" : undefined}>
                 {profile.name}
               </strong>
             </p>
 
             <p>Porções: {profile.servings}</p>
-
+            <p>Regime alimentar: {dietLabels[profile.diet]}</p>
             <p>
-              Regime alimentar: {dietLabels[profile.diet]}
-            </p>
-
-            <p>
-              Alergias:{" "}
-              {profile.allergies.join(", ") || "Nenhuma"}
+              Alergias: {profile.allergies.join(", ") || "Nenhuma"}
             </p>
 
             <p>
@@ -621,9 +643,7 @@ export default function App() {
                 <button
                   type="button"
                   disabled={saving || deleting !== null}
-                  onClick={() =>
-                    void handleActivate(profile.id)
-                  }
+                  onClick={() => void handleActivate(profile.id)}
                 >
                   Usar este perfil
                 </button>
@@ -639,11 +659,7 @@ export default function App() {
 
               <button
                 type="button"
-                disabled={
-                  saving ||
-                  deleting !== null ||
-                  isActive
-                }
+                disabled={saving || deleting !== null || isActive}
                 onClick={() => {
                   setDeleting(profile);
                   setError("");
@@ -686,8 +702,7 @@ export default function App() {
           </p>
 
           <p>
-            A despensa, a lista de compras e o livro de receitas
-            serão preservados.
+            A despensa, a lista de compras e o livro de receitas serão preservados.
           </p>
 
           <div className="profile-actions">
@@ -707,9 +722,7 @@ export default function App() {
               disabled={saving}
               onClick={() => void handleDelete()}
             >
-              {saving
-                ? "A eliminar…"
-                : "Confirmar eliminação"}
+              {saving ? "A eliminar…" : "Confirmar eliminação"}
             </button>
           </div>
         </section>

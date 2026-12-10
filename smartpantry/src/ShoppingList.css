@@ -96,6 +96,27 @@
   color: #17633a;
 }
 
+.shopping-list-bulk-transfer {
+  margin-top: 16px;
+}
+
+.shopping-list-transfer-product {
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 0.8fr));
+  align-items: end;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.shopping-list-transfer-product legend {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.shopping-list-transfer-product input,
+.shopping-list-transfer-product select {
+  min-width: 0;
+}
+
 .shopping-list-transfer-actions {
   display: flex;
   flex-wrap: wrap;
@@ -114,6 +135,10 @@
   }
 
   .shopping-list-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shopping-list-transfer-product {
     grid-template-columns: minmax(0, 1fr);
   }
 
