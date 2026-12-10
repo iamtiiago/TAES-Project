@@ -19,6 +19,8 @@ import {
   mergeApplicationData,
 } from "./services/dataTransfer";
 import { parseProfileForm } from "./utils/profileForm";
+import vegetablesPhoto from "./assets/market-vegetables.jpg";
+import "./App.css";
 
 const dietLabels: Record<HouseholdProfile["diet"], string> = {
   omnivore: "Omnívoro",
@@ -30,6 +32,8 @@ export default function App() {
   const result = useLiveQuery(async () => ({
     profiles: await db.profiles.orderBy("name").toArray(),
     activeProfile: await getActiveProfile(),
+    pantryCount: await db.pantry.count(),
+    savedRecipeCount: await db.recipeBook.count(),
   }));
 
   const [exportType, setExportType] = useState<"json" | "csv">("json");
@@ -340,44 +344,20 @@ export default function App() {
     const currentProfile = editing;
 
     return (
-      <main>
-        <h1>SmartPantry</h1>
-
-        <h2>
+      <main className="profile-setup">
+        <div className="setup-intro">
+          <h2>
           {editing
             ? "Editar perfil"
             : profiles.length === 0
               ? "Bem-vindo ao SmartPantry"
               : "Novo perfil"}
-        </h2>
+          </h2>
+          <p>As receitas têm em conta as porções e as preferências de quem vai comer.</p>
+          <img className="market-photo" src={vegetablesPhoto} width="1100" height="733" alt="" />
+        </div>
 
-        {message && <p role="status">{message}</p>}
-
-        {profiles.length === 0 && (
-          <section
-            className="profile-summary"
-            aria-labelledby="initial-import-title"
-          >
-            <h3 id="initial-import-title">
-              Cópia de segurança
-            </h3>
-
-            <p>
-              Exporta ou importa uma cópia em JSON ou o stock da despensa em CSV.
-            </p>
-
-            <div className="profile-actions">
-              {exportControls}
-              {importControls}
-            </div>
-          </section>
-        )}
-
-        <form
-          key={editing?.id ?? (isCreating ? "new" : "initial")}
-          onSubmit={handleSubmit}
-          noValidate
-        >
+        <form className="setup-form" key={editing?.id ?? (isCreating ? "new" : "initial")} onSubmit={handleSubmit} noValidate>
           <fieldset disabled={saving}>
             <legend>Preferências do agregado</legend>
 
@@ -419,35 +399,33 @@ export default function App() {
             </label>
 
             <label htmlFor="profile-allergies">
-              Alergias — opcional, separadas por vírgulas
+              <span>Alergias <small>(opcional)</small></span>
               <input
                 id="profile-allergies"
                 name="allergies"
                 type="text"
                 placeholder="Ex.: leite, amendoim"
+                aria-describedby="profile-list-hint"
                 defaultValue={currentProfile?.allergies.join(", ") ?? ""}
               />
             </label>
 
             <label htmlFor="profile-exclusions">
-              Ingredientes excluídos — opcional, separados por vírgulas
+              <span>Ingredientes excluídos <small>(opcional)</small></span>
               <input
                 id="profile-exclusions"
                 name="excludedIngredients"
                 type="text"
                 placeholder="Ex.: cogumelos, coentros"
-                defaultValue={
-                  currentProfile?.excludedIngredients.join(", ") ?? ""
-                }
+                aria-describedby="profile-list-hint"
+                defaultValue={currentProfile?.excludedIngredients.join(", ") ?? ""}
               />
             </label>
 
-            <button id="save-profile" type="submit">
-              {saving
-                ? "A guardar…"
-                : editing
-                  ? "Guardar alterações"
-                  : "Guardar perfil"}
+            <p id="profile-list-hint">Se tiveres várias alergias ou exclusões, separa-as por vírgulas.</p>
+            <div className="profile-actions">
+            <button id="save-profile" className="button-primary" type="submit">
+              {saving ? "A guardar…" : editing ? "Guardar alterações" : "Guardar perfil"}
             </button>
 
             {profiles.length > 0 && (
@@ -463,10 +441,22 @@ export default function App() {
                 Cancelar
               </button>
             )}
+            </div>
           </fieldset>
+          {error && <p id="profile-error" role="alert">{error}</p>}
+          {message && <p role="status">{message}</p>}
         </form>
 
-        {error && <p id="profile-error" role="alert">{error}</p>}
+        {profiles.length === 0 && (
+          <section className="initial-backup" aria-labelledby="initial-import-title">
+            <h3 id="initial-import-title">Já tens uma cópia de segurança?</h3>
+            <p>Importa uma cópia em JSON ou o stock da despensa em CSV.</p>
+            <div className="profile-actions">
+              {exportControls}
+              {importControls}
+            </div>
+          </section>
+        )}
       </main>
     );
   }
@@ -512,10 +502,29 @@ export default function App() {
   // --------------------------------------------------
 
   return (
-    <main>
-      <header id="dashboard-header" className="dashboard-header">
-        <h1>SmartPantry</h1>
-
+    <main className="dashboard">
+      <header id="dashboard-header">
+        <div className="kitchen-overview">
+          <div className="kitchen-intro">
+            <h1>A minha cozinha</h1>
+            <p>
+              {result.pantryCount} {result.pantryCount === 1 ? "alimento na despensa" : "alimentos na despensa"}
+              {" · "}{result.savedRecipeCount} {result.savedRecipeCount === 1 ? "receita guardada" : "receitas guardadas"}
+            </p>
+            <div className="profile-actions">
+              <button id="open-pantry" className="button-primary" type="button"
+                disabled={saving || deleting !== null} onClick={() => setShowPantry(true)}>
+                Abrir despensa
+              </button>
+              <button id="open-recipes" type="button"
+                disabled={saving || deleting !== null} onClick={() => setShowRecipes(true)}>
+                Abrir receitas
+              </button>
+            </div>
+          </div>
+          <img className="market-photo" src={vegetablesPhoto} width="1100" height="733" alt="" />
+        </div>
+        <div className="dashboard-toolbar">
         <div className="dashboard-profile">
           <label htmlFor="active-profile-selector">
             Perfil ativo
@@ -547,26 +556,6 @@ export default function App() {
             </p>
           )}
         </div>
-      </header>
-
-      <button
-        id="open-pantry"
-        type="button"
-        disabled={saving || deleting !== null}
-        onClick={() => setShowPantry(true)}
-      >
-        Abrir despensa
-      </button>
-
-      <button
-        id="open-recipes"
-        type="button"
-        disabled={saving || deleting !== null}
-        onClick={() => setShowRecipes(true)}
-      >
-        Abrir receitas
-      </button>
-
       <button
         id="open-shopping-list"
         type="button"
@@ -575,13 +564,11 @@ export default function App() {
       >
         Abrir lista de compras
       </button>
+        </div>
+      </header>
 
-      {/* DATA TRANSFER */}
-
-      <section
-        className="profile-summary"
-        aria-labelledby="data-transfer-title"
-      >
+      <div className="dashboard-settings">
+      <aside className="backup-panel" aria-labelledby="data-transfer-title">
         <h2 id="data-transfer-title">Cópia de segurança</h2>
 
         <p>
@@ -593,14 +580,13 @@ export default function App() {
           {importControls}
         </div>
 
-        <p>
+        <p className="backup-hint">
           Escolhe se queres fundir ou substituir os dados ao importar um JSON.
           Um CSV substitui apenas o stock da despensa.
         </p>
-      </section>
-
-      <h2>Definições de perfis</h2>
-
+      </aside>
+      <section className="profile-settings" aria-labelledby="profile-settings-title">
+      <h2 id="profile-settings-title">Definições de perfis</h2>
       {message && <p role="status">{message}</p>}
       {error && <p id="profile-error" role="alert">{error}</p>}
 
@@ -614,19 +600,8 @@ export default function App() {
             className="profile-summary"
             aria-label={`Perfil ${profile.name}`}
           >
-            <h3>{profile.name}</h3>
-
-            {isActive && (
-              <p>Perfil ativo — não pode ser eliminado.</p>
-            )}
-
-            <p>
-              Nome:{" "}
-              <strong id={isActive ? "saved-profile-name" : undefined}>
-                {profile.name}
-              </strong>
-            </p>
-
+            <h3 id={isActive ? "saved-profile-name" : undefined}>{profile.name}</h3>
+            {isActive && <p className="active-note">Perfil ativo — não pode ser eliminado.</p>}
             <p>Porções: {profile.servings}</p>
             <p>Regime alimentar: {dietLabels[profile.diet]}</p>
             <p>
@@ -727,6 +702,8 @@ export default function App() {
           </div>
         </section>
       )}
+      </section>
+      </div>
     </main>
   );
 }

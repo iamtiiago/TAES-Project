@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   Recipe,
   RecipeCollection,
@@ -42,6 +42,7 @@ export default function RecipeDetails({
   const [collectionError, setCollectionError] = useState("");
   const [addingToCollection, setAddingToCollection] = useState(false);
   const [shoppingListMessage, setShoppingListMessage] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
   const completed = confirmedPreparations !== null;
   const preparationCount = Math.max(confirmedPreparations ?? 0, recipe.preparationCount ?? 0);
 
@@ -57,6 +58,10 @@ export default function RecipeDetails({
 
   const { missingIngredients, loading } =
     useMissingIngredients(adjustedRecipe);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, [recipe.id]);
 
   function handleQuantityChange(index: number, quantity: number) {
     setAdjustedIngredients((current) =>
@@ -168,7 +173,7 @@ export default function RecipeDetails({
       <div className="recipe-details-header">
         <div>
           <span className="recipe-meal">{recipe.mealType}</span>
-          <h2>{recipe.name}</h2>
+          <h2 ref={heading} tabIndex={-1}>{recipe.name}</h2>
           <p>{recipe.description}</p>
         </div>
 
@@ -178,12 +183,12 @@ export default function RecipeDetails({
       </div>
 
       <div className="recipe-meta">
-        <span>◷ {recipe.preparationTime} minutos</span>
-        <span>♟ {recipe.servings} porções</span>
+        <span>{recipe.preparationTime} minutos</span>
+        <span>{recipe.servings} {recipe.servings === 1 ? "porção" : "porções"}</span>
       </div>
 
       <div className="recipe-cooking-actions">
-        <button type="button" onClick={() => onStartCooking(recipe)}>
+        <button className="button-primary" type="button" onClick={() => onStartCooking(recipe)}>
           Iniciar modo de cozinha
         </button>
       </div>
@@ -251,7 +256,7 @@ export default function RecipeDetails({
       <div className="recipe-preparation-counter">
         <h3>Histórico de preparações</h3>
         <p>
-          🍳 Esta receita já foi preparada{" "}
+          Esta receita já foi preparada{" "}
           <strong>{preparationCount}</strong>{" "}
           {preparationCount === 1 ? "vez" : "vezes"}.
         </p>

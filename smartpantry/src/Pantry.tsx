@@ -397,7 +397,9 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
       <header className="pantry-header">
         <div>
           <h1>Despensa</h1>
-          <p>Consulta e organiza os alimentos da tua casa.</p>
+          {items !== undefined && (
+            <p>{items.length} {items.length === 1 ? "alimento guardado" : "alimentos guardados"}</p>
+          )}
         </div>
 
         <div className="pantry-header-actions">
@@ -422,6 +424,7 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
 
       <section
         className="pantry-alerts"
+        data-urgent={expiringSoonItems.length > 0}
         aria-labelledby="expiration-alerts-title"
       >
         <h2 id="expiration-alerts-title">Alertas de validade</h2>
@@ -448,7 +451,7 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
 
       {deleting && (
         <section
-          className="pantry-panel"
+          className="pantry-panel pantry-confirmation"
           aria-labelledby="delete-food-title"
         >
           <h2 id="delete-food-title">Remover alimento</h2>
@@ -484,7 +487,7 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
       )}
 
       <section
-        className="pantry-panel"
+        className="pantry-panel pantry-editor"
         aria-labelledby="add-food-title"
       >
         <h2 id="add-food-title">
@@ -684,7 +687,7 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
             </label>
 
             <div className="pantry-form-actions">
-              <button id="save-food" type="submit">
+              <button id="save-food" className="button-primary" type="submit">
                 {saving
                   ? "A guardar..."
                   : editing
@@ -727,21 +730,10 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
       </section>
 
       <section
-        className="pantry-panel"
+        className="pantry-panel pantry-stock"
         aria-labelledby="pantry-items-title"
       >
-        <div className="pantry-list-heading">
-          <div>
-            <h2 id="pantry-items-title">Alimentos guardados</h2>
-
-            {items !== undefined && (
-              <p className="pantry-muted">
-                {items.length}{" "}
-                {items.length === 1 ? "alimento" : "alimentos"} na despensa
-              </p>
-            )}
-          </div>
-        </div>
+        <h2 id="pantry-items-title">Alimentos guardados</h2>
 
         <div
           className="pantry-filters"
@@ -881,7 +873,7 @@ export default function Pantry({ onBack, onOpenShoppingList }: Props) {
           <div id="pantry-empty" className="pantry-empty">
             <h3>A despensa está vazia</h3>
             <p>
-              Adiciona o teu primeiro alimento no formulário acima.
+              Usa o formulário “Adicionar alimento” para começar.
             </p>
           </div>
         )}

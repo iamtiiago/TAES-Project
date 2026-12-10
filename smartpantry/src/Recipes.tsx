@@ -190,11 +190,7 @@ useEffect(() => {
   return (
     <main className="recipes-page">
       <header className="recipes-header">
-        <div>
-          <h1>Livro de receitas</h1>
-          <p>Descobre receitas e verifica os ingredientes disponíveis na tua despensa.</p>
-        </div>
-
+        <h1>Livro de receitas</h1>
         <div className="recipes-header-actions">
           <button type="button" onClick={onOpenShoppingList}>
             Lista de compras
@@ -202,108 +198,99 @@ useEffect(() => {
           <button type="button" onClick={onBack}>
             Voltar
           </button>
+          <div className="recipes-actions">
+            <button
+              type="button"
+              className="button-primary"
+              aria-expanded={showForm}
+              onClick={() => {
+                setShowForm(!showForm);
+                setSelectedRecipeId(null);
+              }}
+            >
+              {showForm ? "Fechar formulário" : "+ Adicionar receita"}
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="recipes-actions">
-        <button
-          type="button"
-          onClick={() => {
-            setShowForm(!showForm);
-            setSelectedRecipeId(null);
-          }}
-        >
-          {showForm ? "Fechar formulário" : "+ Adicionar receita"}
-        </button>
-      </div>
+      {showForm && <RecipeForm onClose={() => setShowForm(false)} onSaved={handleSaved} />}
 
-      <section className="recipe-collections-panel">
-        <div className="recipe-collections-heading">
-          <div>
-            <h2>As minhas coleções</h2>
-            <p>Cria pastas para organizares as tuas receitas guardadas.</p>
-          </div>
-          <span>{(collections ?? []).length} coleções</span>
-        </div>
+      <div className="recipe-tools">
+        <section className="recipe-collections-panel" aria-label="As minhas coleções">
+          <h2 className="recipe-collections-heading">As minhas coleções</h2>
 
-        <form className="recipe-collection-create" onSubmit={(event) => void handleCreateCollection(event)}>
-          <label htmlFor="new-collection-name">Nome da nova coleção</label>
-          <div>
-            <input
-              id="new-collection-name"
-              type="text"
-              value={newCollectionName}
-              onChange={(event) => setNewCollectionName(event.target.value)}
-              placeholder="Ex.: Pequenos-almoços"
-              maxLength={60}
-            />
-            <button type="submit">+ Criar coleção</button>
-          </div>
-        </form>
-
-        <div className="recipe-collection-list">
-          <button
-            type="button"
-            className={selectedCollectionId === "all" ? "recipe-collection-chip active" : "recipe-collection-chip"}
-            onClick={() => setSelectedCollectionId("all")}
-          >
-            Todas as receitas ({(recipes ?? []).length})
-          </button>
-          <button
-            type="button"
-            className={showSavedRecipes ? "recipe-collection-chip active" : "recipe-collection-chip"}
-            aria-pressed={showSavedRecipes}
-            onClick={() => {
-              setSelectedCollectionId("saved");
-              setSelectedRecipeId(null);
-            }}
-          >
-            Receitas guardadas ({savedRecipes.length})
-          </button>
-          {(collections ?? []).map((collection) => (
-            <div className="recipe-collection-item" key={collection.id}>
-              <button
-                type="button"
-                className={selectedCollectionId === collection.id ? "recipe-collection-chip active" : "recipe-collection-chip"}
-                onClick={() => {
-                  setSelectedCollectionId((current) =>
-                    current === collection.id ? "all" : collection.id
-                  );
-                  setSelectedRecipeId(null);
-                }}
-              >
-                📁 {collection.name} ({collection.recipeIds.length})
-              </button>
-              <button
-                type="button"
-                className="recipe-collection-delete"
-                aria-label={`Eliminar coleção ${collection.name}`}
-                title="Eliminar coleção"
-                onClick={() => void handleDeleteCollection(collection)}
-              >
-                ×
-              </button>
+          <form className="recipe-collection-create" onSubmit={(event) => void handleCreateCollection(event)}>
+            <label htmlFor="new-collection-name">Nome da nova coleção</label>
+            <div>
+              <input
+                id="new-collection-name"
+                type="text"
+                value={newCollectionName}
+                onChange={(event) => setNewCollectionName(event.target.value)}
+                placeholder="Ex.: Pequenos-almoços"
+                maxLength={60}
+              />
+              <button type="submit">+ Criar coleção</button>
             </div>
-          ))}
-        </div>
-      </section>
+          </form>
+
+          <div className="recipe-collection-list">
+            <button
+              type="button"
+              className={selectedCollectionId === "all" ? "recipe-collection-chip active" : "recipe-collection-chip"}
+              aria-pressed={selectedCollectionId === "all"}
+              onClick={() => setSelectedCollectionId("all")}
+            >
+              Todas as receitas ({(recipes ?? []).length})
+            </button>
+            <button
+              type="button"
+              className={showSavedRecipes ? "recipe-collection-chip active" : "recipe-collection-chip"}
+              aria-pressed={showSavedRecipes}
+              onClick={() => {
+                setSelectedCollectionId("saved");
+                setSelectedRecipeId(null);
+              }}
+            >
+              Receitas guardadas ({savedRecipes.length})
+            </button>
+            {(collections ?? []).map((collection) => (
+              <div className="recipe-collection-item" key={collection.id}>
+                <button
+                  type="button"
+                  className={selectedCollectionId === collection.id ? "recipe-collection-chip active" : "recipe-collection-chip"}
+                  aria-pressed={selectedCollectionId === collection.id}
+                  onClick={() => {
+                    setSelectedCollectionId((current) =>
+                      current === collection.id ? "all" : collection.id
+                    );
+                    setSelectedRecipeId(null);
+                  }}
+                >
+                  {collection.name} ({collection.recipeIds.length})
+                </button>
+                <button
+                  type="button"
+                  className="recipe-collection-delete"
+                  aria-label={`Eliminar coleção ${collection.name}`}
+                  title="Eliminar coleção"
+                  onClick={() => void handleDeleteCollection(collection)}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+        <RecipeAssistant />
+      </div>
 
       {error && (
         <p className="recipe-error" role="alert">
           {error}
         </p>
       )}
-
-      {showForm && (
-        <RecipeForm
-          onClose={() => setShowForm(false)}
-          onSaved={handleSaved}
-        />
-      )}
-
-      <RecipeAssistant />
-
-      <RecipeFilters filters={filters} onChange={setFilters} />
 
       <section className="recipes-list-section">
         <div className="recipes-list-heading">
@@ -312,8 +299,10 @@ useEffect(() => {
               ? "Receitas guardadas"
               : selectedCollection ? `Receitas: ${selectedCollection.name}` : "Receitas disponíveis"}
           </h2>
-          <span>{filteredRecipes.length} receitas</span>
+          <span>{filteredRecipes.length} {filteredRecipes.length === 1 ? "receita" : "receitas"}</span>
         </div>
+
+        <RecipeFilters filters={filters} onChange={setFilters} />
 
         {filteredRecipes.length === 0 ? (
           <div className="recipes-empty">
