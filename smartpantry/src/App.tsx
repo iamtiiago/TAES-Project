@@ -17,6 +17,7 @@ import {
   exportPantryCSV,
   importApplicationData,
   importPantryCSV,
+  mergeApplicationData,
 } from "./services/dataTransfer";
 import { parseProfileForm } from "./utils/profileForm";
 
@@ -33,6 +34,7 @@ export default function App() {
   }));
 
   const [exportType, setExportType] = useState<"json" | "csv">("json");
+  const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
   const [saving, setSaving] = useState(false);
   const [showRecipes, setShowRecipes] = useState(false);
   const [showShoppingList, setShowShoppingList] = useState(false);
@@ -207,9 +209,12 @@ export default function App() {
       return;
     }
 
-    const confirmationMessage = isJSON
-      ? "A importação JSON vai substituir todos os dados atuais da aplicação. Queres continuar?"
-      : "A importação CSV vai substituir apenas os produtos atuais da despensa. Os restantes dados serão mantidos. Queres continuar?";
+    const merging = isJSON && importMode === "merge";
+    const confirmationMessage = isCSV
+      ? "A importação CSV vai substituir os produtos atuais da despensa. Queres continuar?"
+      : merging
+        ? "A fusão vai adicionar os registos novos e manter a versão local em caso de conflito de identificadores. Queres continuar?"
+        : "A importação JSON vai substituir todos os dados atuais da aplicação. Queres continuar?";
 
     if (!window.confirm(confirmationMessage)) {
       return;
@@ -220,7 +225,12 @@ export default function App() {
     try {
       const text = await file.text();
 
-      if (isJSON) {
+      if (merging) {
+        const { totalAdded, totalConflicts } = await mergeApplicationData(text);
+        setMessage(
+          `Fusão concluída. Registos adicionados (${totalAdded}). Registos locais preservados por conflito de identificador (${totalConflicts}).`
+        );
+      } else if (isJSON) {
         await importApplicationData(text);
         setMessage("Cópia de segurança JSON restaurada com sucesso.");
       } else {
@@ -265,6 +275,36 @@ export default function App() {
 
   const { profiles, activeProfile } = result;
   const activeProfileId = activeProfile?.id;
+  const importInputId = profiles.length === 0
+    ? "import-application-data-initial"
+    : "import-application-data";
+  const importDisabled = saving || deleting !== null || transferringData;
+  const importControls = (
+    <>
+      <label htmlFor={`${importInputId}-mode`}>
+        Modo de importação JSON
+        <select
+          id={`${importInputId}-mode`}
+          value={importMode}
+          disabled={importDisabled}
+          onChange={(event) => setImportMode(event.currentTarget.value === "merge" ? "merge" : "replace")}
+        >
+          <option value="replace">Substituir todos os dados</option>
+          <option value="merge">Fundir com os dados atuais</option>
+        </select>
+      </label>
+      <label htmlFor={importInputId}>
+        Importar ficheiro (JSON ou CSV)
+        <input
+          id={importInputId}
+          type="file"
+          accept=".json,.csv,application/json,text/csv"
+          disabled={importDisabled}
+          onChange={(event) => void handleImport(event)}
+        />
+      </label>
+    </>
+  );
 
   // --------------------------------------------------
   // CREATE / EDIT PROFILE
@@ -301,17 +341,7 @@ export default function App() {
               da despensa.
             </p>
 
-            <label htmlFor="import-application-data-initial">
-              Importar ficheiro JSON ou CSV
-
-              <input
-                id="import-application-data-initial"
-                type="file"
-                accept=".json,.csv,application/json,text/csv"
-                disabled={saving || transferringData}
-                onChange={(event) => void handleImport(event)}
-              />
-            </label>
+            {importControls}
           </section>
         )}
 
@@ -560,25 +590,12 @@ export default function App() {
               : "Exportar dados"}
           </button>
 
-          <label htmlFor="import-application-data">
-            Importar ficheiro (JSON ou CSV)
-
-            <input
-              id="import-application-data"
-              type="file"
-              accept=".json,.csv,application/json,text/csv"
-              disabled={
-                saving || deleting !== null || transferringData
-              }
-              onChange={(event) => void handleImport(event)}
-            />
-          </label>
+          {importControls}
         </div>
 
         <p>
-          JSON: restaura todos os dados.
-          {" "}
-          CSV: restaura apenas o stock e as categorias.
+          Escolhe se queres fundir ou substituir os dados ao importar um JSON.
+          Um CSV substitui apenas o stock da despensa.
         </p>
       </section>
 

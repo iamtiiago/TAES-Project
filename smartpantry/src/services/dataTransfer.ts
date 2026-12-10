@@ -1,4 +1,3 @@
-
 import {
   db,
   getActiveProfileId,
@@ -8,7 +7,7 @@ import {
   type SavedRecipe,
   type ShoppingListItem,
   type RecipeCollection,
-} from "../db/db";
+} from "../db/db.ts";
 
 export interface SmartPantryBackup {
   format: "smartpantry-backup";
@@ -25,6 +24,27 @@ export interface SmartPantryBackup {
   };
 }
 
+export interface ImportMergeResult {
+  added: {
+    profiles: number;
+    pantry: number;
+    recipes: number;
+    recipeBook: number;
+    collections: number;
+    shoppingList: number;
+  };
+  conflicts: {
+    profiles: number;
+    pantry: number;
+    recipes: number;
+    recipeBook: number;
+    collections: number;
+    shoppingList: number;
+  };
+  totalAdded: number;
+  totalConflicts: number;
+}
+
 // --------------------------------------------------
 // VALIDATION
 // --------------------------------------------------
@@ -38,12 +58,8 @@ function isStringList(value: unknown): value is string[] {
     value.every((item) => typeof item === "string");
 }
 
-function hasUniqueIds<T>(
-  items: T[],
-  getId: (item: T) => string | number
-): boolean {
-  const ids = items.map(getId);
-  return new Set(ids).size === ids.length;
+function hasUniqueIds<T extends { id: string | number }>(items: T[]): boolean {
+  return new Set(items.map((item) => item.id)).size === items.length;
 }
 
 function isProfile(value: unknown): value is HouseholdProfile {
@@ -89,28 +105,19 @@ function isRecipeIngredient(value: unknown): boolean {
 
 function isRecipe(value: unknown): value is Recipe {
   return isRecord(value) &&
-    typeof value.id === "number" &&
-    Number.isInteger(value.id) && value.id > 0 &&
+    typeof value.id === "number" && Number.isInteger(value.id) && value.id > 0 &&
     typeof value.name === "string" && value.name.trim().length > 0 &&
     typeof value.description === "string" &&
-    typeof value.preparationTime === "number" &&
-    Number.isFinite(value.preparationTime) && value.preparationTime > 0 &&
-    (
-      value.mealType === "Pequeno-almoço" ||
-      value.mealType === "Almoço" ||
-      value.mealType === "Jantar" ||
-      value.mealType === "Lanche" ||
-      value.mealType === "Sobremesa"
-    ) &&
-    typeof value.servings === "number" &&
-    Number.isInteger(value.servings) && value.servings > 0 &&
+    typeof value.preparationTime === "number" && Number.isFinite(value.preparationTime) && value.preparationTime > 0 &&
+    (value.mealType === "Pequeno-almoço" || value.mealType === "Almoço" || value.mealType === "Jantar" || value.mealType === "Lanche" || value.mealType === "Sobremesa") &&
+    typeof value.servings === "number" && Number.isInteger(value.servings) && value.servings > 0 &&
+    (value.preparationCount === undefined || (Number.isInteger(value.preparationCount) && Number(value.preparationCount) >= 0)) &&
     (value.isSaved === undefined || typeof value.isSaved === "boolean") &&
-    Array.isArray(value.ingredients) &&
-    value.ingredients.every(isRecipeIngredient) &&
-    Array.isArray(value.instructions) &&
-    value.instructions.every(
-      (instruction) => typeof instruction === "string"
-    );
+    (value.stepTimerMinutes === undefined || (Array.isArray(value.stepTimerMinutes) &&
+      value.stepTimerMinutes.every((minutes) => minutes === null ||
+        (typeof minutes === "number" && Number.isFinite(minutes) && minutes >= 0)))) &&
+    Array.isArray(value.ingredients) && value.ingredients.every(isRecipeIngredient) &&
+    Array.isArray(value.instructions) && value.instructions.every((instruction) => typeof instruction === "string");
 }
 
 function isShoppingListItem(value: unknown): value is ShoppingListItem {
@@ -148,88 +155,78 @@ function parseBackup(text: string): SmartPantryBackup {
     throw new Error("O ficheiro não contém JSON válido.");
   }
 
-  if (
-    !isRecord(value) ||
-    value.format !== "smartpantry-backup" ||
-    value.version !== 2 ||
-    !isRecord(value.data)
-  ) {
-    throw new Error(
-      "Este ficheiro não é uma cópia de segurança compatível com o SmartPantry."
-    );
+  if (!isRecord(value) || value.format !== "smartpantry-backup" || !isRecord(value.data)) {
+    throw new Error("Este ficheiro não é uma cópia de segurança do SmartPantry válida.");
   }
 
-  const {
-    profiles,
-    pantry,
-    recipes,
-    recipeBook,
-    shoppingList,
-    collections,
-    activeProfileId,
-  } = value.data;
-
-  if (
-    !Array.isArray(profiles) ||
-    !profiles.every(isProfile) ||
-    !hasUniqueIds(profiles, (item) => item.id) ||
-
-    !Array.isArray(pantry) ||
-    !pantry.every(isPantryItem) ||
-    !hasUniqueIds(pantry, (item) => item.id) ||
-
-    !Array.isArray(recipes) ||
-    !recipes.every(isRecipe) ||
-    !hasUniqueIds(recipes, (item) => item.id) ||
-
-    !Array.isArray(recipeBook) ||
-    !recipeBook.every(isRecipeBookItem) ||
-    !hasUniqueIds(recipeBook, (item) => item.id) ||
-
-    !Array.isArray(shoppingList) ||
-    !shoppingList.every(isShoppingListItem) ||
-    !hasUniqueIds(shoppingList, (item) => item.id) ||
-
-    (
-      collections !== undefined &&
-      (
-        !Array.isArray(collections) ||
-        !collections.every(isRecipeCollection) ||
-        !hasUniqueIds(collections, (item) => item.id)
-      )
-    ) ||
-
-    (
-      activeProfileId !== null &&
-      typeof activeProfileId !== "string"
-    )
-  ) {
-    throw new Error(
-      "Os dados da cópia de segurança estão incompletos ou têm um formato inválido."
-    );
+  const { profiles, pantry, shoppingList, activeProfileId } = value.data;
+  if (!Array.isArray(profiles) || !profiles.every(isProfile) ||
+    !Array.isArray(pantry) || !pantry.every(isPantryItem) ||
+    (shoppingList !== undefined && (!Array.isArray(shoppingList) || !shoppingList.every(isShoppingListItem))) ||
+    (activeProfileId !== null && typeof activeProfileId !== "string")) {
+    throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
   }
 
-  if (
-    activeProfileId !== null &&
-    !profiles.some((profile) => profile.id === activeProfileId)
-  ) {
-    throw new Error(
-      "O perfil ativo indicado no ficheiro não existe na lista de perfis."
-    );
+  if (activeProfileId !== null && !profiles.some((profile) => profile.id === activeProfileId)) {
+    throw new Error("O perfil ativo indicado no ficheiro não existe na lista de perfis.");
+  }
+
+  if (!hasUniqueIds(profiles) || !hasUniqueIds(pantry) ||
+    !hasUniqueIds(shoppingList ?? [])) {
+    throw new Error("O ficheiro contém identificadores repetidos.");
+  }
+
+  let recipes: Recipe[] = [];
+  let recipeBook: SavedRecipe[] = [];
+  let collections: RecipeCollection[] = [];
+
+  if (value.version === 1) {
+    const legacyRecipes = value.data.recipes;
+    if (!Array.isArray(legacyRecipes) || !legacyRecipes.every(isRecipeBookItem)) {
+      throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
+    }
+    recipeBook = legacyRecipes;
+    if (!hasUniqueIds(recipeBook)) {
+      throw new Error("O ficheiro contém identificadores repetidos.");
+    }
+  } else if (value.version === 2 || value.version === 3) {
+    const importedRecipes = value.data.recipes;
+    const importedRecipeBook = value.data.recipeBook;
+    if (!Array.isArray(importedRecipes) || !importedRecipes.every(isRecipe) ||
+      !Array.isArray(importedRecipeBook) || !importedRecipeBook.every(isRecipeBookItem)) {
+      throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
+    }
+    recipes = importedRecipes;
+    recipeBook = importedRecipeBook;
+    if (!hasUniqueIds(recipes) || !hasUniqueIds(recipeBook)) {
+      throw new Error("O ficheiro contém identificadores repetidos.");
+    }
+
+    if (value.version === 3 || value.data.collections !== undefined) {
+      const importedCollections = value.data.collections;
+      if (!Array.isArray(importedCollections) || !importedCollections.every(isRecipeCollection)) {
+        throw new Error("As coleções do ficheiro estão incompletas ou têm um formato inválido.");
+      }
+      collections = importedCollections;
+      if (!hasUniqueIds(collections)) {
+        throw new Error("O ficheiro contém identificadores repetidos.");
+      }
+    }
+  } else {
+    throw new Error("A versão desta cópia de segurança não é suportada.");
   }
 
   return {
     format: "smartpantry-backup",
     version: 2,
-    exportedAt:
-      typeof value.exportedAt === "string" ? value.exportedAt : "",
+    exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : "",
     data: {
       profiles,
       pantry,
       recipes,
       recipeBook,
-      shoppingList,
-      collections: collections ?? [],
+      collections,
+      shoppingList: shoppingList ?? [],
       activeProfileId,
     },
   };
@@ -443,7 +440,7 @@ export async function importPantryCSV(text: string): Promise<void> {
     return item;
   });
 
-  if (!hasUniqueIds(pantry, (item) => item.id)) {
+  if (!hasUniqueIds(pantry)) {
     throw new Error("O CSV contém produtos com IDs repetidos.");
   }
 
@@ -529,4 +526,52 @@ export async function importApplicationData(text: string): Promise<void> {
       });
     }
   });
+}
+
+async function addOnlyMissing<T extends { id: string | number }>(
+  table: { toArray: () => Promise<T[]>; bulkAdd: (items: T[]) => Promise<unknown> },
+  importedItems: T[],
+): Promise<number> {
+  const localItems = await table.toArray();
+  const localIds = new Set(localItems.map((item) => item.id));
+  const missing = importedItems.filter((item) => !localIds.has(item.id));
+  if (missing.length > 0) await table.bulkAdd(missing);
+  return missing.length;
+}
+
+export async function mergeApplicationData(text: string): Promise<ImportMergeResult> {
+  const backup = parseBackup(text);
+  const { profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId } = backup.data;
+
+  const tables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.collections, db.shoppingList];
+  const result = await db.transaction("rw", tables, async () => {
+    const profileToActivate = (await getActiveProfileId()) ?? activeProfileId;
+    const added = {
+      profiles: await addOnlyMissing(db.profiles, profiles),
+      pantry: await addOnlyMissing(db.pantry, pantry),
+      recipes: await addOnlyMissing(db.recipes, recipes),
+      recipeBook: await addOnlyMissing(db.recipeBook, recipeBook),
+      collections: await addOnlyMissing(db.collections, collections),
+      shoppingList: await addOnlyMissing(db.shoppingList, shoppingList),
+    };
+
+    const conflicts = {
+      profiles: profiles.length - added.profiles,
+      pantry: pantry.length - added.pantry,
+      recipes: recipes.length - added.recipes,
+      recipeBook: recipeBook.length - added.recipeBook,
+      collections: collections.length - added.collections,
+      shoppingList: shoppingList.length - added.shoppingList,
+    };
+
+    if (profileToActivate) {
+      await db.settings.put({ key: "activeProfileId", value: profileToActivate });
+    }
+
+    return { added, conflicts };
+  });
+
+  const totalAdded = Object.values(result.added).reduce((sum, count) => sum + count, 0);
+  const totalConflicts = Object.values(result.conflicts).reduce((sum, count) => sum + count, 0);
+  return { ...result, totalAdded, totalConflicts };
 }
