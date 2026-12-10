@@ -24,20 +24,17 @@ const recipe = {
   steps: ["Corta o tomate e assa-o durante 20 minutos."],
 };
 
-function geminiResult(recipe) {
+function groqResult(recipe, finishReason = "stop") {
   return Response.json({
-    candidates: [{
-      finishReason: "STOP",
-      content: { parts: [
-        { thought: true, text: "Escolher ingredientes." },
-        { text: JSON.stringify({ recipe }) },
-      ] },
+    choices: [{
+      finish_reason: finishReason,
+      message: { content: JSON.stringify({ recipe }), reasoning: "Escolher ingredientes." },
     }],
   });
 }
 
-async function postSuggestion(t, apiKey, stubGemini, body = profileAndPantry) {
-  const handler = createRecipeSuggestionHandler(apiKey, "test-flash", stubGemini);
+async function postSuggestion(t, apiKey, stubGroq, body = profileAndPantry) {
+  const handler = createRecipeSuggestionHandler(apiKey, "test/recipe-model", stubGroq);
   const server = createServer(handler).listen(0, "127.0.0.1");
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
   await once(server, "listening");
@@ -54,36 +51,41 @@ test("US12: sends only pantry and preference fields with server credentials", as
     profileId: "private-id",
     ingredients: profileAndPantry.ingredients.map((ingredient) => ({ ...ingredient, category: "Frigo" })),
   };
-  let geminiRequest;
+  let groqRequest;
   const response = await postSuggestion(t, "test-key", async (url, options) => {
-    geminiRequest = { url, ...options, body: JSON.parse(options.body) };
-    return geminiResult(recipe);
+    groqRequest = { url, ...options, body: JSON.parse(options.body) };
+    return groqResult(recipe);
   }, body);
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), recipe);
-  assert.equal(geminiRequest.url, "https://generativelanguage.googleapis.com/v1beta/models/test-flash:generateContent");
-  assert.equal(geminiRequest.headers["x-goog-api-key"], "test-key");
-  assert.equal(geminiRequest.body.generationConfig.responseMimeType, "application/json");
-  assert.deepEqual(JSON.parse(geminiRequest.body.contents[0].parts[0].text), profileAndPantry);
+  assert.equal(groqRequest.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(groqRequest.method, "POST");
+  assert.equal(new Headers(groqRequest.headers).get("authorization"), "Bearer test-key");
+  assert.equal(groqRequest.body.model, "test/recipe-model");
+  assert.equal(groqRequest.body.response_format.type, "json_schema");
+  assert.equal(groqRequest.body.response_format.json_schema.strict, true);
+  assert.deepEqual(groqRequest.body.messages.map(({ role }) => role), ["system", "user"]);
+  assert.deepEqual(JSON.parse(groqRequest.body.messages[1].content), profileAndPantry);
 });
 
-test("US12: rejects Gemini responses without a title, ingredients or steps", async (t) => {
-  for (const invalidRecipe of [
-    { ...recipe, title: " " },
-    { ...recipe, ingredients: [] },
-    { ...recipe, steps: [""] },
+test("US12: rejects invalid or incomplete Groq responses", async (t) => {
+  for (const result of [
+    groqResult({ ...recipe, title: " " }),
+    groqResult({ ...recipe, ingredients: [] }),
+    groqResult({ ...recipe, steps: [""] }),
+    groqResult(recipe, "length"),
   ]) {
-    const response = await postSuggestion(t, "test-key", async () => geminiResult(invalidRecipe));
+    const response = await postSuggestion(t, "test-key", async () => result);
     assert.equal(response.status, 502);
     assert.match((await response.json()).message, /indisponível/);
   }
 });
 
-test("US12: returns no suggestion when Gemini finds none or uses a restricted ingredient", async (t) => {
+test("US12: returns no suggestion when Groq finds none or uses a restricted ingredient", async (t) => {
   const restrictedRecipe = { ...recipe, ingredients: [{ name: "Manteiga de amendoim", quantity: "1 g" }] };
   for (const result of [null, restrictedRecipe]) {
-    const response = await postSuggestion(t, "test-key", async () => geminiResult(result));
+    const response = await postSuggestion(t, "test-key", async () => groqResult(result));
     assert.equal(response.status, 200);
     assert.equal(await response.json(), null);
   }
@@ -94,26 +96,19 @@ test("US12: reports missing configuration and upstream errors without disclosing
   assert.equal(unconfigured.status, 503);
   assert.match((await unconfigured.json()).message, /configurado/);
 
-  const response = await postSuggestion(t, "test-key", async () => new Response("upstream test-key", { status: 429 }));
+  const response = await postSuggestion(t, "test-key", async () => new Response("upstream test-key", { status: 503 }));
   assert.equal(response.status, 502);
   const body = await response.text();
   assert.match(body, /indisponível/);
   assert.doesNotMatch(body, /test-key/);
 });
 
-test("US12: identifies a Google project's lack of free-tier access", async (t) => {
+test("US12: reports that the Groq usage limit was reached", async (t) => {
   const response = await postSuggestion(t, "test-key", async () => Response.json({
-    error: {
-      status: "PERMISSION_DENIED",
-      message: "The Gemini API free tier is not available for this project.",
-    },
-  }, { status: 403 }));
-  assert.equal(response.status, 503);
-  assert.match((await response.json()).message, /projeto Google.*escalão gratuito/);
-
-  const blockedKey = await postSuggestion(t, "test-key", async () => Response.json({
-    error: { status: "PERMISSION_DENIED", message: "The API key has been blocked." },
-  }, { status: 403 }));
-  assert.equal(blockedKey.status, 502);
-  assert.match((await blockedKey.json()).message, /serviço de sugestões está indisponível/);
+    error: { type: "rate_limit_error", message: "Rate limit reached for test-key." },
+  }, { status: 429 }));
+  assert.equal(response.status, 429);
+  const body = await response.text();
+  assert.match(body, /limite de utilização da Groq/);
+  assert.doesNotMatch(body, /test-key/);
 });

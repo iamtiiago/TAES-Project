@@ -91,13 +91,13 @@ export default function RecipeAssistant() {
   return (
     <section className="recipe-assistant" aria-labelledby="recipe-assistant-title">
       <h2 id="recipe-assistant-title">Sous-Chef</h2>
-      <p>Usa a Gemini para sugerir uma receita com os alimentos da despensa e as preferências do perfil ativo.</p>
+      <p>Sugere uma receita com os alimentos da despensa e as preferências do perfil ativo.</p>
       <button className="recipe-assistant-action" type="button" disabled={loading || saving} onClick={generateSuggestion}>
         Sugerir receita com sobras
       </button>
 
       <div className="recipe-assistant-status" role="status">
-        {loading ? "A consultar a Gemini…" : message}
+        {loading ? "A gerar uma sugestão…" : message}
       </div>
       {error && <p className="recipe-error" role="alert">{error}</p>}
 

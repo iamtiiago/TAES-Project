@@ -6,10 +6,10 @@ import { createRecipeSuggestionHandler } from "./server/recipeSuggestion.ts";
 import { recipeSuggestionPath } from "./src/shared/recipeSuggestion.ts";
 
 function recipeSuggestionApi(mode: string): Plugin {
-  const env = loadEnv(mode, process.cwd(), "GEMINI_");
+  const env = loadEnv(mode, process.cwd(), "GROQ_");
   const handler = createRecipeSuggestionHandler(
-    env.GEMINI_API_KEY?.trim(),
-    env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+    env.GROQ_API_KEY?.trim(),
+    env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
   );
 
   function attach({ middlewares }: ViteDevServer | PreviewServer) {

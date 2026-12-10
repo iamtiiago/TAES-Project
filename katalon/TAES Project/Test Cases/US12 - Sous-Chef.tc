@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <TestCaseEntity>
-   <description>Executa os cenários de aceitação do Sous-Chef com a Gemini simulada na porta 5174.</description>
+   <description>Executa os cenários de aceitação do Sous-Chef com a Groq simulada na porta 5174.</description>
    <name>US12 - Sous-Chef</name>
    <tag>US12,TP-66</tag>
    <comment></comment>

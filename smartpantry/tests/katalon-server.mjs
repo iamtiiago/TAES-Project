@@ -1,26 +1,28 @@
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 
-const stubModel = "gemini-katalon-test";
+const stubModel = "groq-katalon-test";
 const stubKey = "katalon-test-key";
-const geminiOrigin = "https://generativelanguage.googleapis.com";
+const groqOrigin = "https://api.groq.com";
 const useByDate = "2099-12-31";
 const realFetch = globalThis.fetch;
 
-function geminiResponse(recipe) {
+function groqResponse(recipe) {
   return Response.json({
-    candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ recipe }) }] } }],
+    choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ recipe }) } }],
   });
 }
 
-// O servidor de teste mantém a rota da aplicação e substitui apenas a chamada à Gemini.
+// O servidor de teste mantém a rota da aplicação e substitui apenas a chamada à Groq.
 globalThis.fetch = async (resource, options) => {
   const url = resource instanceof Request ? resource.url : String(resource);
-  if (!url.startsWith(geminiOrigin + "/")) return realFetch(resource, options);
+  if (!url.startsWith(groqOrigin + "/")) return realFetch(resource, options);
 
-  assert.equal(url, `${geminiOrigin}/v1beta/models/${stubModel}:generateContent`);
-  assert.equal(new Headers(options.headers).get("x-goog-api-key"), stubKey);
-  const request = JSON.parse(JSON.parse(options.body).contents[0].parts[0].text);
+  assert.equal(url, `${groqOrigin}/openai/v1/chat/completions`);
+  assert.equal(new Headers(options.headers).get("authorization"), `Bearer ${stubKey}`);
+  const body = JSON.parse(options.body);
+  assert.equal(body.model, stubModel);
+  const request = JSON.parse(body.messages.find(({ role }) => role === "user").content);
   const { name } = request.ingredients[0];
   assert.deepEqual(request, {
     ingredients: [{ name, quantity: 400, unit: "g", expirationDate: useByDate }],
@@ -35,24 +37,22 @@ globalThis.fetch = async (resource, options) => {
   switch (name) {
     case "Tomate":
     case "Manteiga de amendoim":
-      return geminiResponse(recipe);
+      return groqResponse(recipe);
     case "Cebola":
-      return geminiResponse(null);
+      return groqResponse(null);
     case "Curgete":
-      return geminiResponse({ ...recipe, steps: [] });
+      return groqResponse({ ...recipe, steps: [] });
     case "Cenoura":
       return new Response(null, { status: 503 });
     case "Pimento":
-      return Response.json({
-        error: { status: "PERMISSION_DENIED", message: "The Gemini API free tier is not available for this project." },
-      }, { status: 403 });
+      return new Response(null, { status: 429 });
     default:
       throw new Error(`Não existe uma resposta de teste para ${name}.`);
   }
 };
 
-process.env.GEMINI_API_KEY = stubKey;
-process.env.GEMINI_MODEL = stubModel;
+process.env.GROQ_API_KEY = stubKey;
+process.env.GROQ_MODEL = stubModel;
 
 const server = await createServer({ server: { host: "localhost", port: 5174, strictPort: true } });
 await server.listen();

@@ -38,4 +38,4 @@ Feature: US12 - Sous-Chef
       | alimento | mensagem |
       | Curgete  | O serviço de sugestões está indisponível. Tenta novamente mais tarde. |
       | Cenoura  | O serviço de sugestões está indisponível. Tenta novamente mais tarde. |
-      | Pimento  | O projeto Google configurado não tem acesso ao escalão gratuito da Gemini. Usa uma chave de um projeto elegível ou ativa a faturação no Google AI Studio. |
+      | Pimento  | O Sous-Chef atingiu o limite de utilização da Groq. Tenta novamente mais tarde. |

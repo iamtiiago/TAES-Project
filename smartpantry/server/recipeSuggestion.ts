@@ -22,25 +22,27 @@ const instructions = [
 
 const responseJsonSchema = {
   type: "object",
+  additionalProperties: false,
   required: ["recipe"],
   properties: {
     recipe: {
       type: ["object", "null"],
+      additionalProperties: false,
       required: ["title", "servings", "estimatedMinutes", "ingredients", "steps"],
       properties: {
         title: { type: "string" },
-        servings: { type: "integer", minimum: 1 },
-        estimatedMinutes: { type: "integer", minimum: 1 },
+        servings: { type: "integer" },
+        estimatedMinutes: { type: "integer" },
         ingredients: {
           type: "array",
-          minItems: 1,
           items: {
             type: "object",
+            additionalProperties: false,
             required: ["name", "quantity"],
             properties: { name: { type: "string" }, quantity: { type: "string" } },
           },
         },
-        steps: { type: "array", minItems: 1, items: { type: "string" } },
+        steps: { type: "array", items: { type: "string" } },
       },
     },
   },
@@ -68,14 +70,6 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.end(JSON.stringify(body));
 }
 
-async function isGeminiFreeTierUnavailable(response: Response): Promise<boolean> {
-  if (response.status !== 403) return false;
-
-  const body: unknown = await response.json().catch(() => null);
-  return isRecord(body) && isRecord(body.error) && typeof body.error.message === "string" &&
-    /free tier is not available for this project/i.test(body.error.message);
-}
-
 function respectsRestrictions(recipe: RecipeSuggestion, input: RecipeSuggestionRequest): boolean {
   const pantryNames = new Set(input.ingredients.map(({ name }) => normalizeIngredientName(name)));
   const restrictions = [...input.allergies, ...input.excludedIngredients].map(asWords);
@@ -93,7 +87,7 @@ function asWords(name: string): string {
 export function createRecipeSuggestionHandler(
   apiKey: string | undefined,
   model: string,
-  fetchGemini = fetch,
+  fetchGroq = fetch,
 ) {
   return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     if (request.method !== "POST") {
@@ -130,46 +124,43 @@ export function createRecipeSuggestionHandler(
     ));
 
     try {
-      const upstream = await fetchGemini(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      const upstream = await fetchGroq(
+        "https://api.groq.com/openai/v1/chat/completions",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
           signal: AbortSignal.timeout(30_000),
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: instructions }] },
-            contents: [{
-              role: "user",
-              parts: [{ text: JSON.stringify({ ingredients, servings, diet, allergies, excludedIngredients }) }],
-            }],
-            generationConfig: { responseMimeType: "application/json", responseJsonSchema },
+            model,
+            messages: [
+              { role: "system", content: instructions },
+              { role: "user", content: JSON.stringify({ ingredients, servings, diet, allergies, excludedIngredients }) },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: { name: "recipe_suggestion", strict: true, schema: responseJsonSchema },
+            },
           }),
         },
       );
 
-      if (!upstream.ok) {
-        if (await isGeminiFreeTierUnavailable(upstream)) {
-          return sendJson(response, 503, {
-            message: "O projeto Google configurado não tem acesso ao escalão gratuito da Gemini. Usa uma chave de um projeto elegível ou ativa a faturação no Google AI Studio.",
-          });
-        }
-        throw new Error("A Gemini recusou o pedido.");
+      if (upstream.status === 429) {
+        return sendJson(response, 429, {
+          message: "O Sous-Chef atingiu o limite de utilização da Groq. Tenta novamente mais tarde.",
+        });
       }
+      if (!upstream.ok) throw new Error("A Groq recusou o pedido.");
+
       const result: unknown = await upstream.json();
-      const candidate: unknown = isRecord(result) && Array.isArray(result.candidates)
-        ? result.candidates[0]
+      const choice: unknown = isRecord(result) && Array.isArray(result.choices)
+        ? result.choices[0]
         : undefined;
-      if (!isRecord(candidate) || candidate.finishReason !== "STOP" ||
-          !isRecord(candidate.content) || !Array.isArray(candidate.content.parts)) {
-        throw new Error("A Gemini não devolveu uma resposta completa.");
+      if (!isRecord(choice) || choice.finish_reason !== "stop" ||
+          !isRecord(choice.message) || typeof choice.message.content !== "string") {
+        throw new Error("A Groq não devolveu uma resposta completa.");
       }
 
-      const suggestion: unknown = JSON.parse(candidate.content.parts
-        .filter((part: unknown): part is { text: string } =>
-          isRecord(part) && !part.thought && typeof part.text === "string"
-        )
-        .map(({ text }) => text)
-        .join(""));
+      const suggestion: unknown = JSON.parse(choice.message.content);
 
       if (!isRecord(suggestion) || (suggestion.recipe !== null && !isRecipeSuggestion(suggestion.recipe))) {
         throw new Error("A receita recebida é inválida.");
