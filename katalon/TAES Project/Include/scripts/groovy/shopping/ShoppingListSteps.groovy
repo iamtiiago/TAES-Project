@@ -107,14 +107,15 @@ class ShoppingListSteps {
 
     @When('marco {string} como comprado')
     void markBought(String name) {
-        TestObject checkbox = xpath('//section[@aria-labelledby="pending-shopping-items-title"]//li[label/span[text()="' + name + '"]]//input')
-        WebUI.waitForElementVisible(checkbox, 10)
-        WebUI.click(checkbox)
+        String label = '//section[@aria-labelledby="pending-shopping-items-title"]//label[span[text()="' + name + '"]]'
+        assert WebUI.waitForElementClickable(xpath(label + '/input'), 10)
+        WebUI.click(xpath(label + '/span'))
+        verifyBought(name)
     }
 
     @Then('vejo {string} na secção de comprados')
     void verifyBought(String name) {
-        WebUI.waitForElementVisible(xpath('//section[@aria-labelledby="bought-shopping-items-title"]//li[label/span[text()="' + name + '"]]'), 10)
+        assert WebUI.waitForElementVisible(xpath('//section[@aria-labelledby="bought-shopping-items-title"]//li[label/span[text()="' + name + '"]]'), 10)
     }
 
     @When('transfiro {string} para a despensa com validade {string}')
