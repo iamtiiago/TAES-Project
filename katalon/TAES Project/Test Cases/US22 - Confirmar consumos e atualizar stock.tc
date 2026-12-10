@@ -3,6 +3,21 @@
    <description>Executa os cenários de aceitação da US22.</description>
    <name>US22 - Confirmar consumos e atualizar stock</name>
    <tag>US22</tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>Tiago Freitas</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>f81aff36-a1cd-40a6-a4bc-7f6c6803d903</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
    <comment></comment>
+   <recordOption>OTHER</recordOption>
    <testCaseGuid>dc69e94a-11ab-4c90-b938-97c3db41b92b</testCaseGuid>
 </TestCaseEntity>
