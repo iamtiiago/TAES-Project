@@ -1,25 +1,49 @@
+
 import {
   db,
   getActiveProfileId,
   type HouseholdProfile,
   type PantryItem,
   type Recipe,
+  type RecipeCollection,
   type SavedRecipe,
   type ShoppingListItem,
 } from "../db/db.ts";
 
 export interface SmartPantryBackup {
   format: "smartpantry-backup";
-  version: 2;
+  version: 3;
   exportedAt: string;
   data: {
     profiles: HouseholdProfile[];
     pantry: PantryItem[];
     recipes: Recipe[];
     recipeBook: SavedRecipe[];
+    collections: RecipeCollection[];
     shoppingList: ShoppingListItem[];
     activeProfileId: string | null;
   };
+}
+
+export interface ImportMergeResult {
+  added: {
+    profiles: number;
+    pantry: number;
+    recipes: number;
+    recipeBook: number;
+    collections: number;
+    shoppingList: number;
+  };
+  conflicts: {
+    profiles: number;
+    pantry: number;
+    recipes: number;
+    recipeBook: number;
+    collections: number;
+    shoppingList: number;
+  };
+  totalAdded: number;
+  totalConflicts: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -28,6 +52,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function hasUniqueIds<T extends { id: string | number }>(items: T[]): boolean {
+  return new Set(items.map((item) => item.id)).size === items.length;
 }
 
 function isProfile(value: unknown): value is HouseholdProfile {
@@ -71,9 +99,21 @@ function isRecipe(value: unknown): value is Recipe {
     typeof value.preparationTime === "number" && Number.isFinite(value.preparationTime) && value.preparationTime > 0 &&
     (value.mealType === "Pequeno-almoço" || value.mealType === "Almoço" || value.mealType === "Jantar" || value.mealType === "Lanche" || value.mealType === "Sobremesa") &&
     typeof value.servings === "number" && Number.isInteger(value.servings) && value.servings > 0 &&
+    (value.preparationCount === undefined || (Number.isInteger(value.preparationCount) && Number(value.preparationCount) >= 0)) &&
     (value.isSaved === undefined || typeof value.isSaved === "boolean") &&
+    (value.stepTimerMinutes === undefined || (Array.isArray(value.stepTimerMinutes) &&
+      value.stepTimerMinutes.every((minutes) => minutes === null ||
+        (typeof minutes === "number" && Number.isFinite(minutes) && minutes >= 0)))) &&
     Array.isArray(value.ingredients) && value.ingredients.every(isRecipeIngredient) &&
     Array.isArray(value.instructions) && value.instructions.every((instruction) => typeof instruction === "string");
+}
+
+function isCollection(value: unknown): value is RecipeCollection {
+  return isRecord(value) &&
+    typeof value.id === "string" && value.id.length > 0 &&
+    typeof value.name === "string" && value.name.trim().length > 0 &&
+    Array.isArray(value.recipeIds) &&
+    value.recipeIds.every((id) => typeof id === "number" && Number.isInteger(id) && id > 0);
 }
 
 function isShoppingListItem(value: unknown): value is ShoppingListItem {
@@ -110,86 +150,139 @@ function parseBackup(text: string): SmartPantryBackup {
     throw new Error("O perfil ativo indicado no ficheiro não existe na lista de perfis.");
   }
 
-  if (value.version === 1) {
-    const { recipes } = value.data;
-    if (!Array.isArray(recipes) || !recipes.every(isRecipeBookItem)) {
-      throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
-    }
-
-    return {
-      format: "smartpantry-backup",
-      version: 2,
-      exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : "",
-      data: {
-        profiles,
-        pantry,
-        recipes: [],
-        recipeBook: recipes,
-        shoppingList: shoppingList ?? [],
-        activeProfileId,
-      },
-    };
+  if (!hasUniqueIds(profiles) || !hasUniqueIds(pantry) ||
+    (Array.isArray(value.data.shoppingList) && !hasUniqueIds(value.data.shoppingList as ShoppingListItem[]))) {
+    throw new Error("O ficheiro contém identificadores repetidos.");
   }
 
-  const { recipes, recipeBook } = value.data;
-  if (value.version !== 2 || !Array.isArray(recipes) || !recipes.every(isRecipe) ||
-    !Array.isArray(recipeBook) || !recipeBook.every(isRecipeBookItem)) {
-    throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
+  let recipes: Recipe[] = [];
+  let recipeBook: SavedRecipe[] = [];
+  let collections: RecipeCollection[] = [];
+
+  if (value.version === 1) {
+    const legacyRecipes = value.data.recipes;
+    if (!Array.isArray(legacyRecipes) || !legacyRecipes.every(isRecipeBookItem)) {
+      throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
+    }
+    recipeBook = legacyRecipes;
+    if (!hasUniqueIds(recipeBook)) {
+      throw new Error("O ficheiro contém identificadores repetidos.");
+    }
+  } else if (value.version === 2 || value.version === 3) {
+    const importedRecipes = value.data.recipes;
+    const importedRecipeBook = value.data.recipeBook;
+    if (!Array.isArray(importedRecipes) || !importedRecipes.every(isRecipe) ||
+      !Array.isArray(importedRecipeBook) || !importedRecipeBook.every(isRecipeBookItem)) {
+      throw new Error("Os dados da cópia de segurança estão incompletos ou têm um formato inválido.");
+    }
+    recipes = importedRecipes;
+    recipeBook = importedRecipeBook;
+    if (!hasUniqueIds(recipes) || !hasUniqueIds(recipeBook)) {
+      throw new Error("O ficheiro contém identificadores repetidos.");
+    }
+
+    if (value.version === 3) {
+      const importedCollections = value.data.collections;
+      if (!Array.isArray(importedCollections) || !importedCollections.every(isCollection)) {
+        throw new Error("As coleções do ficheiro estão incompletas ou têm um formato inválido.");
+      }
+      collections = importedCollections;
+      if (!hasUniqueIds(collections)) {
+        throw new Error("O ficheiro contém identificadores repetidos.");
+      }
+    }
+  } else {
+    throw new Error("A versão desta cópia de segurança não é suportada.");
   }
 
   return {
     format: "smartpantry-backup",
-    version: 2,
+    version: 3,
     exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : "",
-    data: { profiles, pantry, recipes, recipeBook, shoppingList: shoppingList ?? [], activeProfileId },
+    data: {
+      profiles,
+      pantry,
+      recipes,
+      recipeBook,
+      collections,
+      shoppingList: shoppingList ?? [],
+      activeProfileId,
+    },
   };
 }
 
 export async function exportApplicationData(): Promise<SmartPantryBackup> {
-  const [profiles, pantry, recipes, recipeBook, shoppingList, activeProfileId] = await Promise.all([
+  const [profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId] = await Promise.all([
     db.profiles.toArray(),
     db.pantry.toArray(),
     db.recipes.toArray(),
     db.recipeBook.toArray(),
+    db.collections.toArray(),
     db.shoppingList.toArray(),
     getActiveProfileId(),
   ]);
 
   return {
     format: "smartpantry-backup",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     data: {
       profiles,
       pantry,
       recipes,
       recipeBook,
+      collections,
       shoppingList,
       activeProfileId: activeProfileId ?? null,
     },
   };
 }
 
-export async function importApplicationData(text: string): Promise<void> {
+async function addOnlyMissing<T extends { id: string | number }>(
+  table: { toArray: () => Promise<T[]>; bulkAdd: (items: T[]) => Promise<unknown> },
+  importedItems: T[],
+): Promise<{ added: number; conflicts: number }> {
+  const localItems = await table.toArray();
+  const localIds = new Set(localItems.map((item) => item.id));
+  const missing = importedItems.filter((item) => !localIds.has(item.id));
+  if (missing.length > 0) await table.bulkAdd(missing);
+  return { added: missing.length, conflicts: importedItems.length - missing.length };
+}
+
+
+export async function importApplicationData(text: string): Promise<ImportMergeResult> {
   const backup = parseBackup(text);
-  const { profiles, pantry, recipes, recipeBook, shoppingList, activeProfileId } = backup.data;
+  const { profiles, pantry, recipes, recipeBook, collections, shoppingList, activeProfileId } = backup.data;
 
-  const tables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.shoppingList];
-  await db.transaction("rw", tables, async () => {
-    await Promise.all([
-      db.profiles.clear(),
-      db.settings.clear(),
-      db.pantry.clear(),
-      db.recipes.clear(),
-      db.recipeBook.clear(),
-      db.shoppingList.clear(),
-    ]);
+  const tables = [db.profiles, db.settings, db.pantry, db.recipes, db.recipeBook, db.collections, db.shoppingList];
+  const result = await db.transaction("rw", tables, async () => {
+    const added = {
+      profiles: (await addOnlyMissing(db.profiles, profiles)).added,
+      pantry: (await addOnlyMissing(db.pantry, pantry)).added,
+      recipes: (await addOnlyMissing(db.recipes, recipes)).added,
+      recipeBook: (await addOnlyMissing(db.recipeBook, recipeBook)).added,
+      collections: (await addOnlyMissing(db.collections, collections)).added,
+      shoppingList: (await addOnlyMissing(db.shoppingList, shoppingList)).added,
+    };
 
-    if (profiles.length > 0) await db.profiles.bulkPut(profiles);
-    if (pantry.length > 0) await db.pantry.bulkPut(pantry);
-    if (recipes.length > 0) await db.recipes.bulkPut(recipes);
-    if (recipeBook.length > 0) await db.recipeBook.bulkPut(recipeBook);
-    if (shoppingList.length > 0) await db.shoppingList.bulkPut(shoppingList);
-    if (activeProfileId) await db.settings.put({ key: "activeProfileId", value: activeProfileId });
+    const conflicts = {
+      profiles: profiles.length - added.profiles,
+      pantry: pantry.length - added.pantry,
+      recipes: recipes.length - added.recipes,
+      recipeBook: recipeBook.length - added.recipeBook,
+      collections: collections.length - added.collections,
+      shoppingList: shoppingList.length - added.shoppingList,
+    };
+
+    const localActiveProfileId = await getActiveProfileId();
+    if (!localActiveProfileId && activeProfileId && await db.profiles.get(activeProfileId)) {
+      await db.settings.put({ key: "activeProfileId", value: activeProfileId });
+    }
+
+    return { added, conflicts };
   });
+
+  const totalAdded = Object.values(result.added).reduce((sum, count) => sum + count, 0);
+  const totalConflicts = Object.values(result.conflicts).reduce((sum, count) => sum + count, 0);
+  return { ...result, totalAdded, totalConflicts };
 }
