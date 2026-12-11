@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Pantry from "./Pantry";
 import Recipes from "./Recipes";
@@ -40,7 +40,10 @@ export default function App() {
   const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
   const [saving, setSaving] = useState(false);
   const [showRecipes, setShowRecipes] = useState(false);
-  const [showShoppingList, setShowShoppingList] = useState(false);
+  const [continenteReturn, setContinenteReturn] = useState(() =>
+    new URLSearchParams(window.location.search).get("continente")
+  );
+  const [showShoppingList, setShowShoppingList] = useState(Boolean(continenteReturn));
   const [editing, setEditing] = useState<HouseholdProfile | null>(null);
   const [deleting, setDeleting] = useState<HouseholdProfile | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -48,6 +51,13 @@ export default function App() {
   const [transferringData, setTransferringData] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("continente")) return;
+    url.searchParams.delete("continente");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
 
   async function handleSave(profileData: Omit<HouseholdProfile, "id">) {
     if (saving) return;
@@ -492,7 +502,11 @@ export default function App() {
   if (showShoppingList) {
     return (
       <ShoppingList
-        onBack={() => setShowShoppingList(false)}
+        continenteReturn={continenteReturn}
+        onBack={() => {
+          setShowShoppingList(false);
+          setContinenteReturn(null);
+        }}
       />
     );
   }

@@ -198,3 +198,33 @@
     width: 100%;
   }
 }
+.continente-basket {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-block: 12px;
+}
+
+.continente-basket section {
+  width: 100%;
+}
+
+.continente-basket h3 {
+  margin: 0;
+}
+
+.continente-basket form {
+  gap: 16px;
+  margin-block: 16px;
+}
+
+.continente-basket fieldset > button {
+  justify-self: start;
+}
+
+.continente-basket a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
