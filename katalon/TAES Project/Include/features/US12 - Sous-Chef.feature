@@ -3,13 +3,16 @@ Feature: US12 - Sous-Chef
   Background:
     Given que configurei um perfil vegetariano de teste para duas porções no Sous-Chef
 
-  Scenario: Gerar com stock válido, guardar e consultar uma receita após recarregar
+  Scenario: Gerar com as sobras selecionadas e cozinhar a receita guardada numa coleção
     Given tenho "Tomate" na despensa com validade "2099-12-31"
+    And tenho "Tomilho" na despensa com validade "2099-12-31"
     And tenho "Leite expirado" na despensa com validade "2000-12-31"
     When peço uma sugestão com sobras
     Then vejo a receita "Tomate assado" com duas porções, ingredientes e preparação
     When guardo a sugestão e volto às receitas após recarregar
     Then posso consultar a sugestão guardada "Tomate assado"
+    When guardo a receita numa coleção e concluo o modo de cozinha
+    Then vejo uma preparação da receita registada na coleção
 
   Scenario: Informar que a despensa está vazia
     When peço uma sugestão com sobras

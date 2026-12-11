@@ -33,7 +33,8 @@ export default function App() {
     profiles: await db.profiles.orderBy("name").toArray(),
     activeProfile: await getActiveProfile(),
     pantryCount: await db.pantry.count(),
-    savedRecipeCount: await db.recipeBook.count(),
+    savedRecipeCount: await db.recipes.filter((recipe) => recipe.isSaved === true).count() +
+      await db.recipeBook.count(),
   }));
 
   const [exportType, setExportType] = useState<"json" | "csv">("json");

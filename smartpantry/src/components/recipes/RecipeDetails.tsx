@@ -8,6 +8,7 @@ import type {
 import { useMissingIngredients } from "../../hooks/useMissingIngredients";
 import { registerRecipePreparation } from "../../services/recipeService";
 import { addMissingIngredientsToShoppingList } from "../../services/shoppingListService";
+import { formatRecipeQuantity, hasMeasuredQuantity } from "../../utils/recipeUtils";
 import MissingIngredients from "./MissingIngredients";
 import RecipeConsumptionFields from "./RecipeConsumptionFields";
 
@@ -30,7 +31,7 @@ export default function RecipeDetails({
 }: Props) {
   const [adjustedIngredients, setAdjustedIngredients] = useState<
     RecipeIngredient[]
-  >(() => recipe.ingredients.map((ingredient) => ({ ...ingredient })));
+  >(() => recipe.ingredients.filter(hasMeasuredQuantity));
 
   const [saving, setSaving] = useState(false);
   const [confirmedPreparations, setConfirmedPreparations] = useState<number | null>(null);
@@ -172,7 +173,7 @@ export default function RecipeDetails({
     <section className="recipe-details">
       <div className="recipe-details-header">
         <div>
-          <span className="recipe-meal">{recipe.mealType}</span>
+          {recipe.mealType && <span className="recipe-meal">{recipe.mealType}</span>}
           <h2 ref={heading} tabIndex={-1}>{recipe.name}</h2>
           <p>{recipe.description}</p>
         </div>
@@ -267,74 +268,82 @@ export default function RecipeDetails({
       <ul className="recipe-ingredients">
         {recipe.ingredients.map((ingredient, index) => (
           <li key={`${ingredient.name}-${index}`}>
-            {ingredient.name} — {ingredient.quantity} {ingredient.unit}
+            {ingredient.name} — {formatRecipeQuantity(ingredient)}
           </li>
         ))}
       </ul>
 
-      <h3>Ingredientes a descontar</h3>
+      {adjustedIngredients.length > 0 && (
+        <>
+          <h3>Ingredientes a descontar</h3>
 
-      <p className="recipe-cooking-description">
-        Confirma ou ajusta as quantidades que utilizaste na confeção. Estas
-        quantidades serão retiradas da tua despensa.
-      </p>
+          <p className="recipe-cooking-description">
+            Confirma ou ajusta as quantidades que utilizaste na confeção. Estas
+            quantidades serão retiradas da tua despensa.
+          </p>
 
-      <RecipeConsumptionFields
-        ingredients={adjustedIngredients}
-        disabled={saving || completed}
-        onQuantityChange={handleQuantityChange}
-      />
+          {adjustedIngredients.length < recipe.ingredients.length && (
+            <p>Apenas as quantidades em g, kg, ml, l ou unidades podem ser descontadas.</p>
+          )}
 
-      {!hasIngredients && (
-        <p className="recipe-error" role="alert">
-          Indica pelo menos um ingrediente com quantidade superior a zero.
-        </p>
+          <RecipeConsumptionFields
+            ingredients={adjustedIngredients}
+            disabled={saving || completed}
+            onQuantityChange={handleQuantityChange}
+          />
+
+          {!hasIngredients && (
+            <p className="recipe-error" role="alert">
+              Indica pelo menos um ingrediente com quantidade superior a zero.
+            </p>
+          )}
+
+          {!hasValidQuantities && (
+            <p className="recipe-error" role="alert">
+              Existem quantidades inválidas.
+            </p>
+          )}
+
+          <MissingIngredients
+            ingredients={missingIngredients}
+            loading={loading}
+            addingToShoppingList={addingToShoppingList}
+            onAddToShoppingList={() => void handleAddToShoppingList()}
+          />
+
+          {shoppingListMessage && (
+            <p role="status">{shoppingListMessage}</p>
+          )}
+
+          {error && (
+            <p className="recipe-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {successMessage && (
+            <div className="recipe-cooking-success" role="status">
+              <strong>Confeção registada!</strong>
+              <p>{successMessage}</p>
+              <p>Total de preparações: {preparationCount}</p>
+            </div>
+          )}
+
+          <div className="recipe-cooking-actions">
+            <button
+              type="button"
+              onClick={handleConfirmCooking}
+              disabled={!canConfirm}
+            >
+              {saving
+                ? "A descontar stock..."
+                : completed
+                  ? "Confeção confirmada"
+                  : "Confirmar confeção"}
+            </button>
+          </div>
+        </>
       )}
-
-      {!hasValidQuantities && (
-        <p className="recipe-error" role="alert">
-          Existem quantidades inválidas.
-        </p>
-      )}
-
-      <MissingIngredients
-        ingredients={missingIngredients}
-        loading={loading}
-        addingToShoppingList={addingToShoppingList}
-        onAddToShoppingList={() => void handleAddToShoppingList()}
-      />
-
-      {shoppingListMessage && (
-        <p role="status">{shoppingListMessage}</p>
-      )}
-
-      {error && (
-        <p className="recipe-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {successMessage && (
-        <div className="recipe-cooking-success" role="status">
-          <strong>Confeção registada!</strong>
-          <p>{successMessage}</p>
-          <p>Total de preparações: {preparationCount}</p>
-        </div>
-      )}
-
-      <div className="recipe-cooking-actions">
-        <button
-          type="button"
-          onClick={handleConfirmCooking}
-          disabled={!canConfirm}
-        >
-          {saving
-            ? "A descontar stock..."
-            : completed
-              ? "Confeção confirmada"
-              : "Confirmar confeção"}
-        </button>
-      </div>
 
       <h3>Preparação</h3>
 

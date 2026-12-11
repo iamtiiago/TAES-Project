@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type Recipe, type RecipeCollection } from "./db/db";
 import { initializeRecipes, deleteRecipe, removeDuplicateRecipes } from "./services/recipeService";
+import { migrateSavedRecipeSuggestions } from "./services/recipeSuggestionService";
 import { filterRecipes, type RecipeFilters as Filters } from "./utils/recipeUtils";
 
 import RecipeFilters from "./components/recipes/RecipeFilters";
@@ -51,6 +52,7 @@ useEffect(() => {
     try {
       await initializeRecipes();
       await removeDuplicateRecipes();
+      await migrateSavedRecipeSuggestions();
     } catch (cause) {
       if (active) {
         setError(
@@ -123,18 +125,15 @@ useEffect(() => {
   }
 
   async function handleAddToCollection(collectionId: string, recipeId: number) {
-    const collection = await db.collections.get(collectionId);
+    await db.transaction("rw", db.collections, db.recipes, async () => {
+      const collection = await db.collections.get(collectionId);
+      if (!collection) throw new Error("A coleção selecionada já não existe.");
+      if (!await db.recipes.get(recipeId)) throw new Error("A receita já não existe.");
+      if (collection.recipeIds.includes(recipeId)) throw new Error("Esta receita já pertence a essa coleção.");
 
-    if (!collection) {
-      throw new Error("A coleção selecionada já não existe.");
-    }
-
-    if (collection.recipeIds.includes(recipeId)) {
-      throw new Error("Esta receita já pertence a essa coleção.");
-    }
-
-    await db.collections.update(collectionId, {
-      recipeIds: [...collection.recipeIds, recipeId],
+      await db.collections.update(collectionId, {
+        recipeIds: [...collection.recipeIds, recipeId],
+      });
     });
   }
 
@@ -308,7 +307,7 @@ useEffect(() => {
           <div className="recipes-empty">
             <h3>Nenhuma receita encontrada</h3>
             <p>{showSavedRecipes && savedRecipes.length === 0
-              ? "Podes guardar uma receita no resumo ao concluir a preparação."
+              ? "Podes guardar sugestões do Sous-Chef e receitas que preparares."
               : selectedCollection
                 ? "Esta coleção ainda não tem receitas. Abre uma receita e adiciona-a a esta coleção."
                 : "Experimenta alterar os filtros ou adicionar uma receita."}</p>

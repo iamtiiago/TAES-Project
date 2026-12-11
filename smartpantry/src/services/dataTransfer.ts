@@ -98,9 +98,11 @@ function isRecipeBookItem(value: unknown): value is SavedRecipe {
 function isRecipeIngredient(value: unknown): boolean {
   return isRecord(value) &&
     typeof value.name === "string" && value.name.trim().length > 0 &&
-    typeof value.quantity === "number" &&
-    Number.isFinite(value.quantity) && value.quantity > 0 &&
-    typeof value.unit === "string" && value.unit.trim().length > 0;
+    (("quantityText" in value && !("quantity" in value) &&
+      typeof value.quantityText === "string" && value.quantityText.trim().length > 0) ||
+      (typeof value.quantity === "number" &&
+        Number.isFinite(value.quantity) && value.quantity > 0 &&
+        typeof value.unit === "string" && value.unit.trim().length > 0));
 }
 
 function isRecipe(value: unknown): value is Recipe {
@@ -109,10 +111,11 @@ function isRecipe(value: unknown): value is Recipe {
     typeof value.name === "string" && value.name.trim().length > 0 &&
     typeof value.description === "string" &&
     typeof value.preparationTime === "number" && Number.isFinite(value.preparationTime) && value.preparationTime > 0 &&
-    (value.mealType === "Pequeno-almoço" || value.mealType === "Almoço" || value.mealType === "Jantar" || value.mealType === "Lanche" || value.mealType === "Sobremesa") &&
+    (value.mealType === undefined || value.mealType === "Pequeno-almoço" || value.mealType === "Almoço" || value.mealType === "Jantar" || value.mealType === "Lanche" || value.mealType === "Sobremesa") &&
     typeof value.servings === "number" && Number.isInteger(value.servings) && value.servings > 0 &&
     (value.preparationCount === undefined || (Number.isInteger(value.preparationCount) && Number(value.preparationCount) >= 0)) &&
     (value.isSaved === undefined || typeof value.isSaved === "boolean") &&
+    (value.suggestionId === undefined || (typeof value.suggestionId === "string" && value.suggestionId.length > 0)) &&
     (value.stepTimerMinutes === undefined || (Array.isArray(value.stepTimerMinutes) &&
       value.stepTimerMinutes.every((minutes) => minutes === null ||
         (typeof minutes === "number" && Number.isFinite(minutes) && minutes >= 0)))) &&

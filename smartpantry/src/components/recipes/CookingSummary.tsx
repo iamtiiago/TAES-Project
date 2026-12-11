@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Recipe } from "../../db/db";
 import { registerRecipePreparation } from "../../services/recipeService";
+import { hasMeasuredQuantity } from "../../utils/recipeUtils";
 import RecipeConsumptionFields from "./RecipeConsumptionFields";
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export default function CookingSummary({ recipe, onBack, onExit }: Props) {
-  const [ingredients, setIngredients] = useState(recipe.ingredients);
+  const [ingredients, setIngredients] = useState(() => recipe.ingredients.filter(hasMeasuredQuantity));
   const [saving, setSaving] = useState(false);
   const [saveRecipe, setSaveRecipe] = useState(false);
   const [completion, setCompletion] = useState<{
@@ -96,7 +97,10 @@ export default function CookingSummary({ recipe, onBack, onExit }: Props) {
                 onQuantityChange={changeQuantity}
               />
             </>
-          ) : <p>A receita não tem ingredientes para descontar.</p>}
+          ) : <p>Podes registar a preparação sem descontar stock.</p>}
+          {ingredients.length > 0 && ingredients.length < recipe.ingredients.length && (
+            <p>Apenas as quantidades em g, kg, ml, l ou unidades podem ser descontadas.</p>
+          )}
           {!validQuantities && (
             <p className="recipe-error" role="alert">Indica quantidades iguais ou superiores a zero.</p>
           )}

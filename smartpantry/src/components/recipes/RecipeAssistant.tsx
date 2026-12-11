@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  getSavedRecipeSuggestions,
+  getAvailableLeftovers,
   requestRecipeSuggestion,
   saveRecipeSuggestion,
   type SavedRecipeSuggestion,
@@ -33,7 +33,8 @@ function SuggestionDetails({ recipe }: { recipe: RecipeSuggestion }) {
 }
 
 export default function RecipeAssistant() {
-  const savedRecipes = useLiveQuery(getSavedRecipeSuggestions, [], []);
+  const leftovers = useLiveQuery(getAvailableLeftovers);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const request = useRef<AbortController | null>(null);
   const [suggestion, setSuggestion] = useState<SavedRecipeSuggestion | null>(null);
   const [loading, setLoading] = useState(false);
@@ -43,8 +44,17 @@ export default function RecipeAssistant() {
 
   useEffect(() => () => request.current?.abort(), []);
 
+  function toggleLeftover(id: number, checked: boolean) {
+    setSelectedIds((ids) => checked ? [...ids, id] : ids.filter((value) => value !== id));
+    setError("");
+  }
+
   async function generateSuggestion() {
-    if (request.current || saving) return;
+    if (request.current || saving || !leftovers) return;
+    if (leftovers.length === 0) {
+      setError("Adiciona alimentos com stock e dentro da validade para gerar uma sugestão.");
+      return;
+    }
 
     const controller = new AbortController();
     request.current = controller;
@@ -54,7 +64,10 @@ export default function RecipeAssistant() {
     setError("");
 
     try {
-      const recipe = await requestRecipeSuggestion(controller.signal);
+      const recipe = await requestRecipeSuggestion(
+        leftovers.filter(({ id }) => selectedIds.includes(id)).map(({ id }) => id),
+        controller.signal,
+      );
       if (controller.signal.aborted) return;
 
       if (recipe) {
@@ -91,8 +104,32 @@ export default function RecipeAssistant() {
   return (
     <section className="recipe-assistant" aria-labelledby="recipe-assistant-title">
       <h2 id="recipe-assistant-title">Sous-Chef</h2>
-      <p>Uma sugestão com o que tens na despensa, ajustada ao perfil ativo.</p>
-      <button className="recipe-assistant-action" type="button" disabled={loading || saving} onClick={generateSuggestion}>
+      {leftovers && leftovers.length > 0 && (
+        <fieldset className="recipe-leftovers" disabled={loading || saving}>
+          <legend>Seleciona as sobras a enviar para a Groq</legend>
+          <div className="recipe-leftovers-list">
+            {leftovers.map(({ id, name, quantity, unit, expirationDate }) => (
+              <label key={id}>
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(id)}
+                  onChange={(event) => toggleLeftover(id, event.currentTarget.checked)}
+                />
+                <span>
+                  {name} · {quantity.toLocaleString("pt-PT")} {unit}
+                  {expirationDate && <small>Validade {expirationDate.split("-").reverse().join("/")}</small>}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <button
+        className="recipe-assistant-action"
+        type="button"
+        disabled={!leftovers || loading || saving}
+        onClick={generateSuggestion}
+      >
         Sugerir receita com sobras
       </button>
 
@@ -111,17 +148,6 @@ export default function RecipeAssistant() {
         </article>
       )}
 
-      {savedRecipes.length > 0 && (
-        <section className="recipe-assistant-saved" aria-labelledby="saved-suggestions-title">
-          <h3 id="saved-suggestions-title">Sugestões guardadas</h3>
-          {savedRecipes.map((recipe) => (
-            <details className="recipe-suggestion" key={recipe.id}>
-              <summary>{recipe.title}</summary>
-              <SuggestionDetails recipe={recipe} />
-            </details>
-          ))}
-        </section>
-      )}
     </section>
   );
 }
