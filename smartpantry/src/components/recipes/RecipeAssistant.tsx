@@ -7,6 +7,7 @@ import {
   type SavedRecipeSuggestion,
 } from "../../services/recipeSuggestionService";
 import type { RecipeSuggestion } from "../../shared/recipeSuggestion";
+import { searchPublicRecipes, type PublicRecipe } from "../../services/publicRecipeSearch";
 
 function SuggestionDetails({ recipe }: { recipe: RecipeSuggestion }) {
   return (
@@ -40,8 +41,27 @@ export default function RecipeAssistant() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [publicRecipes, setPublicRecipes] = useState<PublicRecipe[]>([]);
+  const [searchingPublic, setSearchingPublic] = useState(false);
+  const [publicSearchError, setPublicSearchError] = useState("");
 
   useEffect(() => () => request.current?.abort(), []);
+
+  async function searchRecipes() {
+    setSearchingPublic(true);
+    setPublicSearchError("");
+    setPublicRecipes([]);
+    const controller = new AbortController();
+    try {
+      const results = await searchPublicRecipes(controller.signal);
+      setPublicRecipes(results);
+      if (!results.length) setPublicSearchError("Não foram encontradas receitas compatíveis com o perfil ativo.");
+    } catch (cause) {
+      setPublicSearchError(cause instanceof Error ? cause.message : "Não foi possível pesquisar receitas.");
+    } finally {
+      setSearchingPublic(false);
+    }
+  }
 
   async function generateSuggestion() {
     if (request.current || saving) return;
@@ -92,8 +112,36 @@ export default function RecipeAssistant() {
     <section className="recipe-assistant" aria-labelledby="recipe-assistant-title">
       <h2 id="recipe-assistant-title">Sous-Chef</h2>
       <p>Uma sugestão com o que tens na despensa, ajustada ao perfil ativo.</p>
+      <button className="recipe-assistant-action" type="button" disabled={searchingPublic} onClick={() => void searchRecipes()}>
+        {searchingPublic ? "A pesquisar receitas…" : "Pesquisar receitas públicas"}
+      </button>
+      <p className="recipe-assistant-note">Pesquisa no TheMealDB e compara os ingredientes com o stock válido da despensa. As receitas são filtradas pelo regime alimentar, alergias e exclusões do perfil ativo.</p>
+      {publicSearchError && <p className="recipe-error" role="alert">{publicSearchError}</p>}
+      {publicRecipes.length > 0 && (
+        <section className="public-recipe-results" aria-label="Resultados da pesquisa pública">
+          <h3>{publicRecipes.length} receitas encontradas</h3>
+          {publicRecipes.map((recipe) => (
+            <article className="public-recipe-card" key={recipe.id}>
+              <img src={recipe.image} alt={recipe.title} loading="lazy" />
+              <div className="public-recipe-content">
+                <h4>{recipe.title}</h4>
+                <p className="public-recipe-match"><strong>{recipe.percentage}%</strong> dos ingredientes disponíveis ({recipe.availableCount}/{recipe.totalCount}) · {recipe.servings} {recipe.servings === 1 ? "porção" : "porções"}</p>
+                <div className="public-recipe-progress" role="progressbar" aria-label="Percentagem de ingredientes disponíveis" aria-valuenow={recipe.percentage} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${recipe.percentage}%` }} /></div>
+                <details>
+                  <summary>Ver ingredientes e preparação</summary>
+                  <ul className="recipe-ingredients">
+                    {recipe.ingredients.map((ingredient) => <li key={ingredient.name}><span className={ingredient.available ? "public-ingredient-available" : "public-ingredient-missing"}>{ingredient.available ? "✓" : "＋"}</span> {ingredient.name}{ingredient.measure ? ` — ${ingredient.measure}` : ""} {ingredient.available ? "(em stock)" : "(em falta)"}</li>)}
+                  </ul>
+                  <p>{recipe.instructions}</p>
+                </details>
+                {recipe.source && <a href={recipe.source} target="_blank" rel="noreferrer">Ver receita original</a>}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
       <button className="recipe-assistant-action" type="button" disabled={loading || saving} onClick={generateSuggestion}>
-        Sugerir receita com sobras
+        Sugerir receita com sobras (Sous-Chef)
       </button>
 
       <div className="recipe-assistant-status" role="status">
