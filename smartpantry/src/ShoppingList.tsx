@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type ShoppingListItem } from "./db/db";
+import ContinenteBasket from "./components/ContinenteBasket";
 import {
   addManualShoppingListItem,
   transferShoppingListItemsToPantry,
@@ -11,13 +12,14 @@ import "./ShoppingList.css";
 
 interface Props {
   onBack: () => void;
+  continenteReturn?: string | null;
 }
 
 function formatQuantity(quantity: number): string {
   return Number(quantity.toFixed(2)).toLocaleString("pt-PT");
 }
 
-export default function ShoppingList({ onBack }: Props) {
+export default function ShoppingList({ onBack, continenteReturn = null }: Props) {
   const items = useLiveQuery(() => db.shoppingList.orderBy("name").toArray());
   const savedCategories = useLiveQuery(() => db.pantry.orderBy("category").uniqueKeys(), [], []);
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
@@ -170,6 +172,7 @@ export default function ShoppingList({ onBack }: Props) {
       {pendingItems.length > 0 && (
         <section className="shopping-list-section" aria-labelledby="pending-shopping-items-title">
           <h2 id="pending-shopping-items-title">Por comprar</h2>
+          <ContinenteBasket items={pendingItems} returnStatus={continenteReturn} />
           <ul>
             {pendingItems.map((item) => (
               <li key={item.id}>
