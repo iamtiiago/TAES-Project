@@ -1,5 +1,17 @@
 
-import type { Recipe, PantryItem } from "../db/db.ts";
+import type { Recipe, RecipeIngredient, PantryItem } from "../db/db.ts";
+
+type Ingredient = Recipe["ingredients"][number];
+
+export function hasMeasuredQuantity(ingredient: Ingredient): ingredient is RecipeIngredient {
+  return "quantity" in ingredient;
+}
+
+export function formatRecipeQuantity(ingredient: Ingredient): string {
+  return hasMeasuredQuantity(ingredient)
+    ? `${ingredient.quantity.toLocaleString("pt-PT")} ${ingredient.unit}`
+    : ingredient.quantityText;
+}
 
 export type RecipeTimeFilter = "all" | "15" | "30" | "45" | "60";
 
@@ -47,7 +59,7 @@ export function getStepIngredients(
 ) {
   const step = normalizeIngredientName(instruction);
 
-  return ingredients.flatMap((ingredient) => {
+  return ingredients.flatMap<Ingredient & { fromRecipe: boolean }>((ingredient) => {
     const name = normalizeIngredientName(ingredient.name);
     if (!name) return [];
 
@@ -69,7 +81,7 @@ export function getStepIngredients(
       "u"
     ).exec(step);
 
-    if (amount && (amount[2] || ingredient.unit.toLowerCase() === "un")) {
+    if (amount && hasMeasuredQuantity(ingredient) && (amount[2] || ingredient.unit.toLowerCase() === "un")) {
       const quantity = Number(amount[1].replace(",", "."));
       if (Number.isFinite(quantity) && quantity > 0) {
         return [{ ...ingredient, quantity, unit: amount[2] || ingredient.unit, fromRecipe: false }];
@@ -121,7 +133,7 @@ export function calculateMissingIngredients(
 ): MissingIngredient[] {
   const missingIngredients: MissingIngredient[] = [];
 
-  for (const ingredient of ingredients) {
+  for (const ingredient of ingredients.filter(hasMeasuredQuantity)) {
     const requiredQuantity =
       ingredient.quantity * (servings > 0 ? 1 : 1);
 

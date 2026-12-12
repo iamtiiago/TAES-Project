@@ -115,8 +115,28 @@
   border-inline-start: 3px solid var(--accent);
 }
 
-.recipe-assistant > p {
+.recipe-leftovers {
   margin: .5rem 0 .85rem;
+  padding: .5rem .75rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+
+.recipe-leftovers-list {
+  display: grid;
+  gap: .5rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.recipe-leftovers-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+}
+
+.recipe-leftovers-list small {
+  display: block;
 }
 
 .recipe-assistant-status:empty {
@@ -124,19 +144,13 @@
 }
 
 .recipe-assistant-status,
-.recipe-suggestion,
-.recipe-assistant-saved {
+.recipe-suggestion {
   margin-top: 1rem;
 }
 
 .recipe-suggestion {
   padding-top: .9rem;
   border-top: 1px solid var(--line);
-}
-
-.recipe-suggestion summary {
-  cursor: pointer;
-  font-weight: 600;
 }
 
 .recipe-assistant-note,
