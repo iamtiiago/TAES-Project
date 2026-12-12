@@ -60,6 +60,10 @@ class SousChefSteps {
     @When('peço uma sugestão com sobras')
     void generateSuggestion() {
         click('#open-recipes')
+        String firstLeftover = '.recipe-leftovers-list label:first-child input'
+        if (WebUI.waitForElementPresent(element(firstLeftover), 2)) {
+            click(firstLeftover)
+        }
         click('.recipe-assistant > button')
     }
 
@@ -84,10 +88,29 @@ class SousChefSteps {
 
     @Then('posso consultar a sugestão guardada {string}')
     void verifySavedSuggestion(String title) {
-        String savedSummary = '.recipe-assistant-saved summary'
-        verifyText(savedSummary, title)
-        click(savedSummary)
-        verifyText('.recipe-assistant-saved details[open] .recipe-instructions li', PREPARATION_STEP)
+        click('.recipe-collection-list > button:nth-child(2)')
+        verifyText('.recipe-card h3', title)
+        click('.recipe-card .button-primary')
+        verifyText('.recipe-details .recipe-instructions li', PREPARATION_STEP)
+    }
+
+    @When('guardo a receita numa coleção e concluo o modo de cozinha')
+    void cookFromCollection() {
+        WebUI.setText(element('#new-collection-name'), 'Sobras')
+        click('.recipe-collection-create button')
+        WebUI.selectOptionByLabel(element('#recipe-target-collection'), 'Sobras', false)
+        click('.recipe-collection-association-controls button')
+        click('.recipe-details .recipe-cooking-actions .button-primary')
+        verifyText('.cooking-instruction', PREPARATION_STEP)
+        click('.cooking-navigation button:last-child')
+        click('.cooking-review .recipe-cooking-actions button:nth-child(2)')
+        verifyText('.cooking-preparation-count', 'Já preparaste esta receita 1 vez.')
+        click('.cooking-complete button')
+    }
+
+    @Then('vejo uma preparação da receita registada na coleção')
+    void verifyPreparation() {
+        verifyText('.recipe-card .recipe-preparation-count', 'Preparada 1 vez')
     }
 
     @Then('o Sous-Chef mostra o aviso {string}')
@@ -107,7 +130,7 @@ class SousChefSteps {
 
     @Then('{string} continua guardado na despensa')
     void verifyStock(String name) {
-        click('.recipes-header button')
+        click('.recipes-header-actions > button:nth-child(2)')
         click('#open-pantry')
         verifyText('#food-list li strong', name)
         verifyText('#food-list li .pantry-item-detail span:first-child', 'Quantidade: 400 g')

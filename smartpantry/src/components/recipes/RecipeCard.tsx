@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { Recipe } from "../../db/db";
+import { hasMeasuredQuantity } from "../../utils/recipeUtils";
 import { addMissingRecipeIngredientsToShoppingList } from "../../services/shoppingListService";
 
 interface Props {
@@ -46,7 +47,7 @@ export default function RecipeCard({
   return (
     <article className={`recipe-card ${selected ? "recipe-card-selected" : ""}`}>
       <div className="recipe-card-content">
-        <span className="recipe-meal">{recipe.mealType}</span>
+        {recipe.mealType && <span className="recipe-meal">{recipe.mealType}</span>}
 
         <h3>{recipe.name}</h3>
 
@@ -65,9 +66,11 @@ export default function RecipeCard({
           <button type="button" className="button-primary" onClick={() => onSelect(recipe)}>
             {selected ? "Receita selecionada" : "Ver receita"}
           </button>
-          <button type="button" disabled={adding} onClick={() => void handleAddMissingIngredients()}>
-            {adding ? "A adicionar…" : "Adicionar ingredientes em falta"}
-          </button>
+          {recipe.ingredients.some(hasMeasuredQuantity) && (
+            <button type="button" disabled={adding} onClick={() => void handleAddMissingIngredients()}>
+              {adding ? "A adicionar…" : "Adicionar ingredientes em falta"}
+            </button>
+          )}
         </div>
         {message && <p role="status">{message}</p>}
         {error && <p className="recipe-error" role="alert">{error}</p>}

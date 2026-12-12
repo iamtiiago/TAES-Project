@@ -37,12 +37,13 @@ export interface Recipe {
   name: string;
   description: string;
   preparationTime: number;
-  mealType: MealType;
+  mealType?: MealType;
   servings: number;
-  ingredients: RecipeIngredient[];
+  ingredients: (RecipeIngredient | { name: string; quantityText: string })[];
   instructions: string[];
   preparationCount: number;
   isSaved?: boolean;
+  suggestionId?: string;
 
   stepTimerMinutes?: (number | null)[];
 }

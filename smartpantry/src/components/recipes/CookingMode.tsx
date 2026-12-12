@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Recipe } from "../../db/db";
-import { getStepIngredients } from "../../utils/recipeUtils";
+import { formatRecipeQuantity, getStepIngredients } from "../../utils/recipeUtils";
 import CookingSummary from "./CookingSummary";
 
 interface StepTimerState {
@@ -348,8 +348,7 @@ export default function CookingMode({ recipe, onExit }: Props) {
                 <li key={index}>
                   <strong>{ingredient.name}</strong>
                   {" — "}
-                  {ingredient.quantity.toLocaleString("pt-PT")}{" "}
-                  {ingredient.unit}
+                  {formatRecipeQuantity(ingredient)}
                   {ingredient.fromRecipe && " no total da receita"}
                 </li>
               ))}
@@ -397,4 +396,4 @@ export default function CookingMode({ recipe, onExit }: Props) {
       </nav>
     </main>
   );
-} 
+}

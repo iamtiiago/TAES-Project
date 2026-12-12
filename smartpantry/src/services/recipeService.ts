@@ -1,4 +1,4 @@
-import { db, type Recipe, type RecipeIngredient, type PantryItem } from "../db/db.ts";
+import { db, type MealType, type Recipe, type RecipeIngredient, type PantryItem } from "../db/db.ts";
 import { initialRecipes } from "../data/recipes.ts";
 import {
   getToday,
@@ -6,7 +6,10 @@ import {
   toBaseQuantity,
 } from "../utils/recipeUtils.ts";
 
-export type NewRecipe = Omit<Recipe, "id" | "preparationCount" | "isSaved">;
+export type NewRecipe = Omit<Recipe, "id" | "preparationCount" | "isSaved" | "suggestionId" | "ingredients" | "mealType"> & {
+  mealType: MealType;
+  ingredients: RecipeIngredient[];
+};
 
 export async function initializeRecipes(): Promise<void> {
   const count = await db.recipes.count();
@@ -36,7 +39,12 @@ export async function addRecipe(recipe: NewRecipe): Promise<number> {
 }
 
 export async function deleteRecipe(id: number): Promise<void> {
-  await db.recipes.delete(id);
+  await db.transaction("rw", db.recipes, db.collections, async () => {
+    await db.recipes.delete(id);
+    await db.collections.filter((collection) => collection.recipeIds.includes(id)).modify((collection) => {
+      collection.recipeIds = collection.recipeIds.filter((recipeId) => recipeId !== id);
+    });
+  });
 }
 
 export async function registerRecipePreparation(
@@ -289,6 +297,7 @@ export async function removeDuplicateRecipes(): Promise<void> {
   const idsToDelete: number[] = [];
 
   for (const recipe of recipes) {
+    if (recipe.suggestionId) continue;
     const normalizedName = recipe.name.trim().toLowerCase();
 
     if (seen.has(normalizedName)) {
